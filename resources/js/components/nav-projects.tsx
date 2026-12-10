@@ -1,15 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
 import {
     SidebarGroup,
     SidebarGroupAction,
     SidebarGroupLabel,
     SidebarMenu,
+    SidebarMenuAction,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { create, show } from '@/routes/projects';
+import { create, edit, show } from '@/routes/projects';
 import type { ProjectSummary } from '@/types';
 
 export function NavProjects() {
@@ -44,6 +45,18 @@ export function NavProjects() {
                                 <span className="truncate">{project.name}</span>
                             </Link>
                         </SidebarMenuButton>
+                        <SidebarMenuAction
+                            asChild
+                            showOnHover
+                            title={`${project.name} settings`}
+                        >
+                            <Link href={edit(project)} prefetch>
+                                <Settings />
+                                <span className="sr-only">
+                                    {project.name} settings
+                                </span>
+                            </Link>
+                        </SidebarMenuAction>
                     </SidebarMenuItem>
                 ))}
             </SidebarMenu>

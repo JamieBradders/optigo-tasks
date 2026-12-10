@@ -6,7 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { suggestProjectKey } from '@/lib/project-key';
+import { normalizeProjectKeyInput, suggestProjectKey } from '@/lib/project-key';
 import { create } from '@/routes/projects';
 
 export default function CreateProject({
@@ -28,7 +28,7 @@ export default function CreateProject({
 
     const updateKey = (value: string): void => {
         setHasEditedKey(true);
-        setKey(value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+        setKey(normalizeProjectKeyInput(value));
     };
 
     return (

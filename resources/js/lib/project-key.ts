@@ -22,3 +22,11 @@ export function suggestProjectKey(name: string): string {
 
     return key.replace(/^[0-9]+/, '').slice(0, 5);
 }
+
+/**
+ * Clean what the user types into a Key field: uppercase letters and digits
+ * only, so the input always shows the Key as it will be stored.
+ */
+export function normalizeProjectKeyInput(value: string): string {
+    return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}

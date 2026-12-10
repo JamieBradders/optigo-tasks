@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Status;
+use App\Http\Requests\DestroyProjectRequest;
 use App\Http\Requests\StoreProjectRequest;
+use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,5 +59,46 @@ class ProjectController extends Controller
             'project' => $project->only(['id', 'name', 'key']),
             'statuses' => Status::options(),
         ]);
+    }
+
+    /**
+     * Show the Project's settings. Every Member can see them; only the Owner can change them.
+     */
+    public function edit(Request $request, Project $project): Response
+    {
+        Gate::authorize('view', $project);
+
+        return Inertia::render('projects/settings', [
+            'project' => $project->only(['id', 'name', 'key']),
+            'owner' => $project->owner->only(['id', 'name']),
+            'can' => [
+                'update' => $request->user()->can('update', $project),
+                'delete' => $request->user()->can('delete', $project),
+            ],
+        ]);
+    }
+
+    /**
+     * Rename the Project or change its Key.
+     */
+    public function update(UpdateProjectRequest $request, Project $project): RedirectResponse
+    {
+        $project->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
+
+        return to_route('projects.edit', $project);
+    }
+
+    /**
+     * Permanently delete the Project and everything belonging to it, then send the user to where they should land.
+     */
+    public function destroy(DestroyProjectRequest $request, Project $project): RedirectResponse
+    {
+        $project->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project deleted.')]);
+
+        return to_route('home');
     }
 }

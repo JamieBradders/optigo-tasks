@@ -33,7 +33,7 @@ A unit of work within a **Project**, with a title, description, **Status**, **As
 _Avoid_: Issue, ticket, card (a card is how a Task looks on the board)
 
 **Task Identifier**:
-A **Task**'s permanent human-readable reference, made of its **Project**'s **Key** and a sequential number that is never reused (e.g. `OPT-42`).
+A **Task**'s human-readable reference, made of its **Project**'s **Key** and a sequential number that is never reused (e.g. `OPT-42`). The number is permanent; the prefix follows the **Key**, so changing the Key changes every Task Identifier in the Project.
 _Avoid_: Ticket number, ID
 
 **Status**:

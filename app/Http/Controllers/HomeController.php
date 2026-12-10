@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,7 +16,9 @@ class HomeController extends Controller
     public function __invoke(Request $request): Response|RedirectResponse
     {
         if ($request->user() === null) {
-            return Inertia::render('welcome');
+            return Inertia::render('welcome', [
+                'canRegister' => User::registrationIsOpen(),
+            ]);
         }
 
         $project = $request->user()->landingProject();

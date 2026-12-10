@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { ProjectSummary } from '@/types/project';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -11,6 +12,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            projects: ProjectSummary[];
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

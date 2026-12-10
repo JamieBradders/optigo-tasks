@@ -7,6 +7,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int|null $last_visited_project_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -46,5 +49,41 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the Projects the user is a Member of.
+     *
+     * @return BelongsToMany<Project, $this>
+     */
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Get the Project whose board the user visited last.
+     *
+     * @return BelongsTo<Project, $this>
+     */
+    public function lastVisitedProject(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'last_visited_project_id');
+    }
+
+    /**
+     * Get the Project the user should land on: the last-visited one while they are still a Member, otherwise any of their Projects.
+     */
+    public function landingProject(): ?Project
+    {
+        if ($this->last_visited_project_id !== null) {
+            $lastVisitedProject = $this->projects()->whereKey($this->last_visited_project_id)->first();
+
+            if ($lastVisitedProject !== null) {
+                return $lastVisitedProject;
+            }
+        }
+
+        return $this->projects()->orderBy('name')->orderBy('projects.id')->first();
     }
 }

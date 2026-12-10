@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Project;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,13 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'projects' => fn (): array => $request->user()
+                ?->projects()
+                ->orderBy('name')
+                ->orderBy('projects.id')
+                ->get()
+                ->map(fn (Project $project): array => $project->only(['id', 'name', 'key']))
+                ->all() ?? [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

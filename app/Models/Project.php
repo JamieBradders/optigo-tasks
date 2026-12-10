@@ -51,4 +51,12 @@ class Project extends Model
     {
         return $this->members()->whereKey($user->getKey())->exists();
     }
+
+    /**
+     * Determine whether the given user is the Project's Owner.
+     */
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owner_id === $user->getKey();
+    }
 }

@@ -17,4 +17,34 @@ class ProjectPolicy
             ? Response::allow()
             : Response::denyAsNotFound();
     }
+
+    /**
+     * Determine whether the user can rename the Project or change its Key. Only the Owner can.
+     */
+    public function update(User $user, Project $project): Response
+    {
+        return $this->ownerOnly($user, $project, 'Only the project owner can change these settings.');
+    }
+
+    /**
+     * Determine whether the user can permanently delete the Project. Only the Owner can.
+     */
+    public function delete(User $user, Project $project): Response
+    {
+        return $this->ownerOnly($user, $project, 'Only the project owner can delete the project.');
+    }
+
+    /**
+     * Allow the Owner, refuse other Members, and hide the Project from non-Members.
+     */
+    private function ownerOnly(User $user, Project $project, string $message): Response
+    {
+        if ($project->isOwnedBy($user)) {
+            return Response::allow();
+        }
+
+        return $project->hasMember($user)
+            ? Response::deny($message)
+            : Response::denyAsNotFound();
+    }
 }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
@@ -24,6 +25,13 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    test: {
+        include: ['resources/js/**/*.test.{ts,tsx}'],
+        // Plugins are skipped while testing, so the `@/` alias the Laravel plugin provides is set here.
+        alias: {
+            '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
+        },
+    },
     server: {
         watch: {
             ignored: [
@@ -43,6 +51,9 @@ export default defineConfig({
             'bootstrap/ssr/**',
             'tailwind.config.js',
             'resources/js/actions/**',
+            'resources/js/components/block-editor/**',
+            'resources/js/components/extensions/**',
+            'resources/js/components/static-renderer/**',
             'resources/js/components/ui/*',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
@@ -62,6 +73,9 @@ export default defineConfig({
         ignorePatterns: [
             '.github/**',
             'composer.json',
+            'resources/js/components/block-editor/**',
+            'resources/js/components/extensions/**',
+            'resources/js/components/static-renderer/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

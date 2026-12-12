@@ -1,10 +1,12 @@
 import { router, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
+import { TaskDescription } from '@/components/task-description';
+import type { TaskDescriptionEditorHandle } from '@/components/task-description';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -109,6 +111,7 @@ function TaskDialogContent({
     onClosed: () => void;
 }) {
     const form = useForm({ title: task.title });
+    const descriptionEditor = useRef<TaskDescriptionEditorHandle>(null);
 
     // Saves are optimistic, which also makes them async: closing the dialog or changing the Status mid-save never cancels them,
     // and a save that finishes after the dialog has closed does not reopen it.
@@ -147,8 +150,15 @@ function TaskDialogContent({
         }
     };
 
-    // Esc first throws away an unsaved title edit, and only closes the dialog once there is nothing to lose.
-    const revertTitleOnEscape = (event: globalThis.KeyboardEvent): void => {
+    // Esc first goes to the description while it is being edited, then throws away an unsaved title edit, and only closes the dialog once
+    // there is nothing to lose.
+    const handleEscapeKeyDown = (event: globalThis.KeyboardEvent): void => {
+        if (descriptionEditor.current !== null) {
+            descriptionEditor.current.handleEscapeKeyDown(event);
+
+            return;
+        }
+
         if (form.isDirty) {
             event.preventDefault();
             form.reset();
@@ -160,7 +170,7 @@ function TaskDialogContent({
         <DialogContent
             className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 outline-none sm:max-w-2xl"
             aria-describedby={undefined}
-            onEscapeKeyDown={revertTitleOnEscape}
+            onEscapeKeyDown={handleEscapeKeyDown}
             onCloseAutoFocus={onClosed}
             onOpenAutoFocus={(event) => {
                 // Focus the dialog itself, so opening it never puts the caret in the title.
@@ -168,13 +178,13 @@ function TaskDialogContent({
                 (event.currentTarget as HTMLElement).focus();
             }}
         >
-            <DialogHeader className="border-b px-6 py-4 pr-12 text-left">
+            <DialogHeader className="border-b px-10 py-4 pr-12 text-left">
                 <DialogTitle className="font-mono text-sm font-medium text-muted-foreground">
                     {task.identifier}
                 </DialogTitle>
             </DialogHeader>
 
-            <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
+            <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-10 py-5">
                 <form onSubmit={submitTitle} className="grid gap-1">
                     <Label htmlFor="task-title" className="sr-only">
                         Title
@@ -215,13 +225,19 @@ function TaskDialogContent({
                     </dd>
                 </dl>
 
+                <TaskDescription
+                    project={project}
+                    task={task}
+                    editorRef={descriptionEditor}
+                />
+
                 <p className="text-sm text-muted-foreground">
                     Created by {task.creator?.name ?? 'a deleted user'} ·{' '}
                     {task.created_at_diff}
                 </p>
             </div>
 
-            <DialogFooter className="flex-row border-t px-6 py-3 sm:justify-start">
+            <DialogFooter className="flex-row border-t px-10 py-3 sm:justify-start">
                 <DeleteTask project={project} task={task} />
             </DialogFooter>
         </DialogContent>

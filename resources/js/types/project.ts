@@ -16,8 +16,12 @@ export type BoardTask = {
     title: string;
 };
 
-/** A Task as the detail dialog shows it. The Creator is null once their account has been deleted. */
+/**
+ * A Task as the detail dialog shows it. The description is Markdown, or null when there is none. The Creator is null once their account
+ * has been deleted.
+ */
 export type TaskDetail = BoardTask & {
+    description: string | null;
     status: string;
     creator: { id: number; name: string } | null;
     created_at_diff: string;

@@ -37,7 +37,7 @@ class TaskController extends Controller
 
         return $this->showBoard($request, $project, [
             'task' => fn (): array => [
-                ...$task->only(['id', 'number', 'identifier', 'title']),
+                ...$task->only(['id', 'number', 'identifier', 'title', 'description']),
                 'status' => $task->status->value,
                 'creator' => $task->creator?->only(['id', 'name']),
                 'created_at_diff' => $task->created_at->diffForHumans(),
@@ -46,11 +46,11 @@ class TaskController extends Controller
     }
 
     /**
-     * Change the Task's title or Status. A Task given a new Status goes to the top of that column.
+     * Change the Task's title, Markdown description or Status. A Task given a new Status goes to the top of that column.
      */
     public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
-        $task->update($request->safe()->only(['title']));
+        $task->update($request->safe()->only(['title', 'description']));
 
         $status = $request->enum('status', Status::class);
 

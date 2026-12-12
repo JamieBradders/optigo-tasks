@@ -14,6 +14,7 @@ test('a member opens a task over its project board', function () {
     Task::factory()->for($project)->create(['title' => 'Book the venue', 'status' => Status::Todo]);
     $task = Task::factory()->for($project)->for($creator, 'creator')->create([
         'title' => 'Write the release notes',
+        'description' => "## Goal\n\nShip the **release notes**.",
         'status' => Status::InProgress,
         'created_at' => now()->subHours(3),
     ]);
@@ -31,6 +32,7 @@ test('a member opens a task over its project board', function () {
             'number' => 2,
             'identifier' => 'OPT-2',
             'title' => 'Write the release notes',
+            'description' => "## Goal\n\nShip the **release notes**.",
             'status' => 'in_progress',
             'creator' => ['id' => $creator->id, 'name' => 'Ada Lovelace'],
             'created_at_diff' => '3 hours ago',

@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property int $project_id
  * @property int $number
  * @property string $title
+ * @property string|null $description Markdown, as ADR 0002 sets out.
  * @property Status $status
  * @property int $position
  * @property int|null $creator_id
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['title', 'status'])]
+#[Fillable(['title', 'description', 'status'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */

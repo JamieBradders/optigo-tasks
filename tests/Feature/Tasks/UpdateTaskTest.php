@@ -48,6 +48,49 @@ test('a task title may not be longer than 255 characters', function () {
     expect($task->fresh()->title)->toBe('Write the release notes');
 });
 
+test('a member saves a markdown description', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create(['title' => 'Write the release notes', 'status' => Status::Todo]);
+    $description = "## Goal\n\nShip the **release notes** with the [changelog](https://example.com/changelog).\n\n- [x] Draft\n- [ ] Review";
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => $description,
+    ]);
+
+    $response->assertRedirect(route('projects.tasks.show', [$project, $task]));
+    expect($task->fresh())
+        ->description->toBe($description)
+        ->title->toBe('Write the release notes')
+        ->status->toBe(Status::Todo);
+});
+
+test('a member clears a task\'s description', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create(['description' => 'Ship the release notes.']);
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => '',
+    ]);
+
+    $response->assertRedirect(route('projects.tasks.show', [$project, $task]));
+    expect($task->fresh()->description)->toBeNull();
+});
+
+test('a task description may not be longer than 65535 characters', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create(['description' => 'Ship the release notes.']);
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => str_repeat('a', 65536),
+    ]);
+
+    $response->assertInvalid(['description' => 'The description field must not be greater than 65535 characters.']);
+    expect($task->fresh()->description)->toBe('Ship the release notes.');
+});
+
 test('changing a task\'s status moves it to the top of its new column', function () {
     $user = User::factory()->create();
     $project = Project::factory()->hasAttached($user, [], 'members')->create();

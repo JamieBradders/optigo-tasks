@@ -2,7 +2,9 @@ import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
+import TaskPositionController from '@/actions/App/Http/Controllers/TaskPositionController';
 import InputError from '@/components/input-error';
 import {
     Kanban,
@@ -10,8 +12,10 @@ import {
     KanbanColumn,
     KanbanColumnContent,
     KanbanItem,
+    KanbanItemHandle,
     KanbanOverlay,
 } from '@/components/reui/kanban';
+import type { KanbanCommitMeta } from '@/components/reui/kanban';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -43,6 +47,53 @@ export default function ShowProject({
 
     const [addingToStatus, setAddingToStatus] = useState<string | null>(null);
 
+    // The board as dragged, shown until the page's tasks prop next changes. Inertia applies an optimistic update a tick after
+    // the request starts, so holding the dropped board until then stops the card bouncing back to where it came from.
+    const [preview, setPreview] = useState<{
+        tasks: TasksByStatus;
+        basedOn: TasksByStatus;
+    } | null>(null);
+    const board = preview?.basedOn === tasks ? preview.tasks : tasks;
+
+    const showPreview = (previewTasks: TasksByStatus): void =>
+        setPreview({ tasks: previewTasks, basedOn: tasks });
+
+    const saveMove = (
+        movedTasks: TasksByStatus,
+        { overContainer, overIndex }: KanbanCommitMeta<BoardTask>,
+    ): void => {
+        showPreview(movedTasks);
+
+        const task = movedTasks[overContainer][overIndex];
+
+        const reportFailedMove = (): false => {
+            toast.error('The task could not be moved. Please try again.');
+
+            return false;
+        };
+
+        // The optimistic update keeps the drop on screen while it saves, and Inertia rolls it back if the save fails. It applies only this
+        // move, so rolling back an earlier failed save never resurrects it. Saves run async, so a second drop does not cancel
+        // one still in flight.
+        router
+            .optimistic<{ tasks: TasksByStatus }>((props) => ({
+                tasks: placeTask(props.tasks, task, overContainer, overIndex),
+            }))
+            .patch(
+                TaskPositionController.update.url({ project, task }),
+                { status: overContainer, position: overIndex },
+                {
+                    only: ['tasks'],
+                    async: true,
+                    preserveScroll: true,
+                    preserveState: true,
+                    onError: reportFailedMove,
+                    onHttpException: reportFailedMove,
+                    onNetworkError: reportFailedMove,
+                },
+            );
+    };
+
     useEffect(() => {
         const reloadTasks = (): void => router.reload({ only: ['tasks'] });
 
@@ -57,10 +108,12 @@ export default function ShowProject({
 
             <h1 className="sr-only">{project.name} board</h1>
 
-            {/* Cards cannot be dragged yet, so the board never changes its own value. */}
             <Kanban
-                value={tasks}
-                onValueChange={() => {}}
+                value={board}
+                onValueChange={showPreview}
+                onValueCommit={saveMove}
+                onDragCancel={() => setPreview(null)}
+                restoreOnCancel
                 getItemValue={(task) => String(task.id)}
                 className="flex flex-1 flex-col"
             >
@@ -70,7 +123,7 @@ export default function ShowProject({
                             key={status.value}
                             project={project}
                             status={status}
-                            tasks={tasks[status.value]}
+                            tasks={board[status.value]}
                             isAdding={addingToStatus === status.value}
                             onStartAdding={() =>
                                 setAddingToStatus(status.value)
@@ -82,7 +135,7 @@ export default function ShowProject({
 
                 <KanbanOverlay>
                     {({ value }) => {
-                        const task = Object.values(tasks)
+                        const task = Object.values(board)
                             .flat()
                             .find((task) => String(task.id) === value);
 
@@ -92,6 +145,31 @@ export default function ShowProject({
             </Kanban>
         </>
     );
+}
+
+/**
+ * Place a Task at the given index in a Status column, taking it out of the column it was in.
+ */
+function placeTask(
+    tasks: TasksByStatus,
+    task: BoardTask,
+    status: string,
+    index: number,
+): TasksByStatus {
+    const placed = Object.fromEntries(
+        Object.entries(tasks).map(([column, columnTasks]) => [
+            column,
+            columnTasks.filter((columnTask) => columnTask.id !== task.id),
+        ]),
+    );
+
+    placed[status] = [
+        ...placed[status].slice(0, index),
+        task,
+        ...placed[status].slice(index),
+    ];
+
+    return placed;
 }
 
 function StatusColumn({
@@ -142,9 +220,18 @@ function StatusColumn({
                 )}
 
                 <KanbanColumnContent value={status.value} className="flex-1">
+                    {/* The item and its handle share one element, so the card keyboard focus lands on also takes the drag keys. */}
                     {tasks.map((task) => (
-                        <KanbanItem key={task.id} value={String(task.id)}>
-                            <TaskCard task={task} />
+                        <KanbanItem
+                            key={task.id}
+                            value={String(task.id)}
+                            aria-label={`${task.identifier}: ${task.title}`}
+                            className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            asChild
+                        >
+                            <KanbanItemHandle>
+                                <TaskCard task={task} />
+                            </KanbanItemHandle>
                         </KanbanItem>
                     ))}
 

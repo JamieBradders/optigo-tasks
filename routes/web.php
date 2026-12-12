@@ -3,6 +3,7 @@
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskPositionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -16,6 +17,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
     Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
+    Route::patch('projects/{project:key}/tasks/{task}/position', [TaskPositionController::class, 'update'])
+        ->scopeBindings()
+        ->name('projects.tasks.position.update');
 });
 
 require __DIR__.'/settings.php';

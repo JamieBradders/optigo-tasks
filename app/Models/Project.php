@@ -80,6 +80,34 @@ class Project extends Model
     }
 
     /**
+     * Move one of the Project's Tasks to the given index in a Status column, which may be its current one.
+     *
+     * The destination column is renumbered from zero, so its positions stay dense. The Project's row is locked first, as in addTask(), so concurrent board changes queue up instead of interleaving.
+     */
+    public function moveTask(Task $task, Status $status, int $position): void
+    {
+        DB::transaction(function () use ($task, $status, $position): void {
+            static::query()->whereKey($this->getKey())->lockForUpdate()->value('id');
+
+            $column = $this->tasks()
+                ->where('status', $status)
+                ->whereKeyNot($task->getKey())
+                ->orderBy('position')
+                ->orderByDesc('id')
+                ->get()
+                ->all();
+
+            array_splice($column, min($position, count($column)), 0, [$task]);
+            $task->status = $status;
+
+            foreach ($column as $index => $columnTask) {
+                $columnTask->position = $index;
+                $columnTask->save();
+            }
+        });
+    }
+
+    /**
      * Claim the next number in the Project's Task sequence. Numbers are never handed out twice, even after a Task is deleted.
      *
      * Call this inside a database transaction, so the claimed number stays locked until the Task using it is saved.

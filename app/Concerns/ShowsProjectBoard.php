@@ -5,37 +5,46 @@ namespace App\Concerns;
 use App\Enums\Status;
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 trait ShowsProjectBoard
 {
+    use RemembersDoneColumnChoice;
+
     /**
      * Show the Project's board, with any extra props for the page, and remember it as the user's last-visited Project.
      *
      * @param  array<string, mixed>  $props
      */
-    protected function showBoard(User $user, Project $project, array $props = []): Response
+    protected function showBoard(Request $request, Project $project, array $props = []): Response
     {
-        $user->lastVisitedProject()->associate($project)->save();
+        $request->user()->lastVisitedProject()->associate($project)->save();
+
+        $showAllDone = $this->showsAllDone($request, $project);
 
         return Inertia::render('projects/show', [
             'project' => $project->only(['id', 'name', 'key']),
             'statuses' => Status::options(),
-            'tasks' => fn (): array => $this->boardColumns($project),
+            'tasks' => fn (): array => $this->boardColumns($project, $showAllDone),
+            'showAllDone' => $showAllDone,
+            'doneWindowDays' => Task::DONE_WINDOW_DAYS,
             ...$props,
         ]);
     }
 
     /**
-     * Get the Project's Tasks as board cards, keyed by Status in board order, with each column in its saved order.
+     * Get the Project's Tasks as board cards, keyed by Status in board order, with each column in its saved order. Done holds only the
+     * Tasks completed within the Done window unless the user has chosen to show all of them.
      *
-     * @return array<string, list<array{id: int, number: int, identifier: string, title: string}>>
+     * @return array<string, array<int, array{id: int, number: int, identifier: string, title: string}>>
      */
-    private function boardColumns(Project $project): array
+    private function boardColumns(Project $project, bool $showAllDone): array
     {
         $tasksByStatus = $project->tasks()
+            ->unless($showAllDone, fn (Builder $query): Builder => $query->shownOnBoard())
             ->orderBy('position')
             ->orderByDesc('id')
             ->get()

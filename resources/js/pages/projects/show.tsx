@@ -1,8 +1,9 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import DoneColumnController from '@/actions/App/Http/Controllers/DoneColumnController';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import TaskPositionController from '@/actions/App/Http/Controllers/TaskPositionController';
 import InputError from '@/components/input-error';
@@ -20,6 +21,8 @@ import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { placeTask } from '@/lib/board';
 import { show } from '@/routes/projects';
 import type {
@@ -34,11 +37,15 @@ export default function ShowProject({
     project,
     statuses,
     tasks,
+    showAllDone,
+    doneWindowDays,
     task,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
     tasks: TasksByStatus;
+    showAllDone: boolean;
+    doneWindowDays: number;
     task?: TaskDetail;
 }) {
     setLayoutProps({
@@ -70,6 +77,9 @@ export default function ShowProject({
         showPreview(movedTasks);
 
         const task = movedTasks[overContainer][overIndex];
+        // The server places the Task against the card now directly above it, not by index, because the board may hide some of the
+        // column's Tasks.
+        const taskAbove = movedTasks[overContainer][overIndex - 1];
 
         const reportFailedMove = (): false => {
             toast.error('The task could not be moved. Please try again.');
@@ -86,7 +96,10 @@ export default function ShowProject({
             }))
             .patch(
                 TaskPositionController.update.url({ project, task }),
-                { status: overContainer, position: overIndex },
+                {
+                    status: overContainer,
+                    after_task_id: taskAbove?.id ?? null,
+                },
                 {
                     only: ['tasks'],
                     async: true,
@@ -100,7 +113,8 @@ export default function ShowProject({
     };
 
     useEffect(() => {
-        const reloadTasks = (): void => router.reload({ only: ['tasks'] });
+        const reloadTasks = (): void =>
+            router.reload({ only: ['tasks', 'showAllDone'] });
 
         window.addEventListener('focus', reloadTasks);
 
@@ -134,6 +148,15 @@ export default function ShowProject({
                                 setAddingToStatus(status.value)
                             }
                             onStopAdding={() => setAddingToStatus(null)}
+                            headerAction={
+                                status.value === DONE_STATUS && (
+                                    <ShowAllDoneSwitch
+                                        project={project}
+                                        showAllDone={showAllDone}
+                                        doneWindowDays={doneWindowDays}
+                                    />
+                                )
+                            }
                         />
                     ))}
                 </KanbanBoard>
@@ -154,6 +177,70 @@ export default function ShowProject({
     );
 }
 
+/** The Status whose column hides Tasks completed before the Done window, unless "Show all" is on. */
+const DONE_STATUS = 'done';
+
+/**
+ * The Done column's "Show all" switch. Off, the column shows only recently completed Tasks; the server remembers the choice for the session.
+ */
+function ShowAllDoneSwitch({
+    project,
+    showAllDone,
+    doneWindowDays,
+}: {
+    project: ProjectSummary;
+    showAllDone: boolean;
+    doneWindowDays: number;
+}) {
+    const changeShowAllDone = (showAll: boolean): void => {
+        const reportFailedChange = (): false => {
+            toast.error(
+                'The done column could not be changed. Please try again.',
+            );
+
+            return false;
+        };
+
+        // The switch flips at once, and flips back if the change fails; the Done column follows when the server answers.
+        router
+            .optimistic<{ showAllDone: boolean }>(() => ({
+                showAllDone: showAll,
+            }))
+            .put(
+                DoneColumnController.update.url(project),
+                { show_all: showAll },
+                {
+                    only: ['tasks', 'showAllDone'],
+                    preserveScroll: true,
+                    preserveState: true,
+                    onError: reportFailedChange,
+                    onHttpException: reportFailedChange,
+                    onNetworkError: reportFailedChange,
+                },
+            );
+    };
+
+    return (
+        <div
+            className="flex items-center gap-1.5 pr-1"
+            title={`Include tasks completed more than ${doneWindowDays} days ago`}
+        >
+            <Switch
+                id="show-all-done"
+                size="sm"
+                checked={showAllDone}
+                onCheckedChange={changeShowAllDone}
+            />
+            <Label
+                htmlFor="show-all-done"
+                className="text-xs font-normal text-muted-foreground"
+            >
+                Show all
+            </Label>
+        </div>
+    );
+}
+
 function StatusColumn({
     project,
     status,
@@ -161,6 +248,7 @@ function StatusColumn({
     isAdding,
     onStartAdding,
     onStopAdding,
+    headerAction,
 }: {
     project: ProjectSummary;
     status: StatusOption;
@@ -168,6 +256,7 @@ function StatusColumn({
     isAdding: boolean;
     onStartAdding: () => void;
     onStopAdding: () => void;
+    headerAction?: ReactNode;
 }) {
     // Statuses are fixed, so a column gets no KanbanColumnHandle and cannot be dragged.
     return (
@@ -181,15 +270,19 @@ function StatusColumn({
                 <span className="text-xs text-muted-foreground tabular-nums">
                     {tasks.length}
                 </span>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="ml-auto size-7"
-                    aria-label={`Add task to ${status.label}`}
-                    onClick={onStartAdding}
-                >
-                    <Plus />
-                </Button>
+                <div className="ml-auto flex items-center gap-1">
+                    {headerAction}
+
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        aria-label={`Add task to ${status.label}`}
+                        onClick={onStartAdding}
+                    >
+                        <Plus />
+                    </Button>
+                </div>
             </header>
 
             <div className="flex flex-1 flex-col gap-2 px-2 pb-2">

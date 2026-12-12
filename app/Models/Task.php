@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Enums\Status;
+use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Status $status
  * @property int $position
  * @property int|null $creator_id
+ * @property CarbonImmutable|null $completed_at
  * @property-read string $identifier
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -30,6 +34,27 @@ class Task extends Model
     use HasFactory;
 
     /**
+     * How many days a completed Task stays in the board's Done column before it is hidden behind "Show all".
+     */
+    public const int DONE_WINDOW_DAYS = 14;
+
+    /**
+     * Record when the Task entered Done, however it got there, and clear it when the Task leaves Done.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Task $task): void {
+            if (! $task->isDirty('status')) {
+                return;
+            }
+
+            $task->completed_at = $task->status === Status::Done
+                ? $task->completed_at ?? now()
+                : null;
+        });
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -38,7 +63,23 @@ class Task extends Model
     {
         return [
             'status' => Status::class,
+            'completed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Limit the query to the Tasks the board shows unless "Show all" is on: every Task outside Done, and the Done Tasks completed within
+     * the Done window.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function shownOnBoard(Builder $query): void
+    {
+        $query->where(fn (Builder $query): Builder => $query
+            ->where('status', '!=', Status::Done)
+            ->orWhere('completed_at', '>=', now()->subDays(self::DONE_WINDOW_DAYS))
+        );
     }
 
     /**

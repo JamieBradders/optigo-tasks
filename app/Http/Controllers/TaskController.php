@@ -35,7 +35,7 @@ class TaskController extends Controller
     {
         Gate::authorize('view', $task);
 
-        return $this->showBoard($request->user(), $project, [
+        return $this->showBoard($request, $project, [
             'task' => fn (): array => [
                 ...$task->only(['id', 'number', 'identifier', 'title']),
                 'status' => $task->status->value,
@@ -55,7 +55,7 @@ class TaskController extends Controller
         $status = $request->enum('status', Status::class);
 
         if ($status !== null && $status !== $task->status) {
-            $project->moveTask($task, $status, 0);
+            $project->moveTask($task, $status);
         }
 
         return to_route('projects.tasks.show', [$project, $task]);

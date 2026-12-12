@@ -80,13 +80,15 @@ class Project extends Model
     }
 
     /**
-     * Move one of the Project's Tasks to the given index in a Status column, which may be its current one.
+     * Move one of the Project's Tasks into a Status column, which may be its current one: directly below the given Task, or to the top
+     * of the column when there is none. Placing it against a neighbour rather than an index keeps it where it was dropped even when the
+     * board hides some of the column's Tasks.
      *
      * The destination column is renumbered from zero, so its positions stay dense. The Project's row is locked first, as in addTask(), so concurrent board changes queue up instead of interleaving.
      */
-    public function moveTask(Task $task, Status $status, int $position): void
+    public function moveTask(Task $task, Status $status, ?Task $after = null): void
     {
-        DB::transaction(function () use ($task, $status, $position): void {
+        DB::transaction(function () use ($task, $status, $after): void {
             static::query()->whereKey($this->getKey())->lockForUpdate()->value('id');
 
             $column = $this->tasks()
@@ -97,7 +99,7 @@ class Project extends Model
                 ->get()
                 ->all();
 
-            array_splice($column, min($position, count($column)), 0, [$task]);
+            array_splice($column, $this->indexBelow($column, $after), 0, [$task]);
             $task->status = $status;
 
             foreach ($column as $index => $columnTask) {
@@ -105,6 +107,23 @@ class Project extends Model
                 $columnTask->save();
             }
         });
+    }
+
+    /**
+     * Find the index directly below the given Task in a column, or the top of the column when there is no Task, or when it has left the
+     * column since the move was requested.
+     *
+     * @param  array<int, Task>  $column
+     */
+    private function indexBelow(array $column, ?Task $after): int
+    {
+        foreach ($column as $index => $columnTask) {
+            if ($after !== null && $columnTask->is($after)) {
+                return $index + 1;
+            }
+        }
+
+        return 0;
     }
 
     /**

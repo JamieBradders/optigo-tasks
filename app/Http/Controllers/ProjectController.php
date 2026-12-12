@@ -55,7 +55,7 @@ class ProjectController extends Controller
     {
         Gate::authorize('view', $project);
 
-        return $this->showBoard($request->user(), $project);
+        return $this->showBoard($request, $project);
     }
 
     /**

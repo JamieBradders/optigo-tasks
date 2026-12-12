@@ -21,7 +21,8 @@ class UpdateTaskPositionRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request. The position is the Task's zero-based index in its new Status column.
+     * Get the validation rules that apply to the request. The after Task is the card the Task was dropped directly below, which must be
+     * another Task in the same Project and the destination Status column; without one, the Task goes to the top of the column.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -29,8 +30,25 @@ class UpdateTaskPositionRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::enum(Status::class)],
-            'position' => ['required', 'integer', 'min:0'],
+            'after_task_id' => [
+                'nullable',
+                'integer',
+                Rule::exists(Task::class, 'id')
+                    ->where('project_id', $this->task()->project_id)
+                    ->where('status', $this->string('status')->value())
+                    ->whereNot('id', $this->task()->getKey()),
+            ],
         ];
+    }
+
+    /**
+     * Get the Task the moved Task was dropped directly below, if any.
+     */
+    public function afterTask(): ?Task
+    {
+        return $this->filled('after_task_id')
+            ? Task::query()->find($this->integer('after_task_id'))
+            : null;
     }
 
     /**

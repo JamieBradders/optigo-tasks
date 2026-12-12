@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DoneColumnController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
@@ -15,6 +16,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project:key}/settings', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::patch('projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    Route::put('projects/{project:key}/done-column', [DoneColumnController::class, 'update'])->name('projects.done-column.update');
 
     Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
     Route::get('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'show'])->name('projects.tasks.show');

@@ -40,6 +40,10 @@ _Avoid_: Ticket number, ID
 Where a **Task** stands in its lifecycle: one of _Backlog_, _Todo_, _In Progress_ or _Done_. Each Status is a column on the board.
 _Avoid_: State, column, stage, lane
 
+**Done window**:
+The last 14 days. By default the board's Done column shows only the **Tasks** completed within it, and a Member can turn on "Show all" to see older ones too.
+_Avoid_: Archive, retention period
+
 **Creator**:
 The **Member** who created a **Task**. It stays on record even if they later stop being a Member.
 _Avoid_: Reporter, author (reserved for **Comments**)

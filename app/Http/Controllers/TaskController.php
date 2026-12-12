@@ -2,18 +2,75 @@
 
 namespace App\Http\Controllers;
 
+use App\Concerns\ShowsProjectBoard;
+use App\Enums\Status;
 use App\Http\Requests\StoreTaskRequest;
+use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Project;
+use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TaskController extends Controller
 {
+    use ShowsProjectBoard;
+
     /**
      * Add a Task to the top of its Status column, with the current user as its Creator.
      */
     public function store(StoreTaskRequest $request, Project $project): RedirectResponse
     {
         $project->addTask($request->validated(), $request->user());
+
+        return to_route('projects.show', $project);
+    }
+
+    /**
+     * Show the Project's board with the Task open in a dialog over it.
+     */
+    public function show(Request $request, Project $project, Task $task): Response
+    {
+        Gate::authorize('view', $task);
+
+        return $this->showBoard($request->user(), $project, [
+            'task' => fn (): array => [
+                ...$task->only(['id', 'number', 'identifier', 'title']),
+                'status' => $task->status->value,
+                'creator' => $task->creator?->only(['id', 'name']),
+                'created_at_diff' => $task->created_at->diffForHumans(),
+            ],
+        ]);
+    }
+
+    /**
+     * Change the Task's title or Status. A Task given a new Status goes to the top of that column.
+     */
+    public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
+    {
+        $task->update($request->safe()->only(['title']));
+
+        $status = $request->enum('status', Status::class);
+
+        if ($status !== null && $status !== $task->status) {
+            $project->moveTask($task, $status, 0);
+        }
+
+        return to_route('projects.tasks.show', [$project, $task]);
+    }
+
+    /**
+     * Permanently delete the Task and return to the board. Its number is never handed out again.
+     */
+    public function destroy(Project $project, Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        $task->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task deleted.')]);
 
         return to_route('projects.show', $project);
     }

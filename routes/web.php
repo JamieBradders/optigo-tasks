@@ -17,6 +17,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
     Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
+    Route::get('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'show'])->name('projects.tasks.show');
+    Route::patch('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'update'])->name('projects.tasks.update');
+    Route::delete('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'destroy'])->name('projects.tasks.destroy');
     Route::patch('projects/{project:key}/tasks/{task}/position', [TaskPositionController::class, 'update'])
         ->scopeBindings()
         ->name('projects.tasks.position.update');

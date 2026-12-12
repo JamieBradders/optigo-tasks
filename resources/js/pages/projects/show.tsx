@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useEffect, useState } from 'react';
@@ -16,14 +16,17 @@ import {
     KanbanOverlay,
 } from '@/components/reui/kanban';
 import type { KanbanCommitMeta } from '@/components/reui/kanban';
+import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { placeTask } from '@/lib/board';
 import { show } from '@/routes/projects';
 import type {
     BoardTask,
     ProjectSummary,
     StatusOption,
+    TaskDetail,
     TasksByStatus,
 } from '@/types';
 
@@ -31,10 +34,12 @@ export default function ShowProject({
     project,
     statuses,
     tasks,
+    task,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
     tasks: TasksByStatus;
+    task?: TaskDetail;
 }) {
     setLayoutProps({
         breadcrumbs: [
@@ -143,33 +148,10 @@ export default function ShowProject({
                     }}
                 </KanbanOverlay>
             </Kanban>
+
+            <TaskDialog project={project} statuses={statuses} task={task} />
         </>
     );
-}
-
-/**
- * Place a Task at the given index in a Status column, taking it out of the column it was in.
- */
-function placeTask(
-    tasks: TasksByStatus,
-    task: BoardTask,
-    status: string,
-    index: number,
-): TasksByStatus {
-    const placed = Object.fromEntries(
-        Object.entries(tasks).map(([column, columnTasks]) => [
-            column,
-            columnTasks.filter((columnTask) => columnTask.id !== task.id),
-        ]),
-    );
-
-    placed[status] = [
-        ...placed[status].slice(0, index),
-        task,
-        ...placed[status].slice(index),
-    ];
-
-    return placed;
 }
 
 function StatusColumn({
@@ -230,7 +212,13 @@ function StatusColumn({
                             asChild
                         >
                             <KanbanItemHandle>
-                                <TaskCard task={task} />
+                                <TaskCard
+                                    task={task}
+                                    href={TaskController.show.url({
+                                        project,
+                                        task,
+                                    })}
+                                />
                             </KanbanItemHandle>
                         </KanbanItem>
                     ))}
@@ -246,13 +234,43 @@ function StatusColumn({
     );
 }
 
-function TaskCard({ task }: { task: BoardTask }) {
+/**
+ * Stop Enter and Space on a card's link from reaching the card, where they would pick the card up for a keyboard drag instead of opening it.
+ */
+function keepKeyFromStartingDrag(
+    event: KeyboardEvent<HTMLAnchorElement>,
+): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.stopPropagation();
+    }
+}
+
+/**
+ * A Task's card. Given an href, its title links to the Task's dialog and stretches over the whole card, so clicking anywhere on the card
+ * opens it, while dragging the card still moves it.
+ */
+function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
     return (
-        <Card className="gap-1 rounded-lg px-3 py-2.5 shadow-xs">
+        <Card className="relative gap-1 rounded-lg px-3 py-2.5 shadow-xs">
             <span className="text-xs text-muted-foreground tabular-nums">
                 {task.identifier}
             </span>
-            <span className="text-sm break-words">{task.title}</span>
+
+            {href ? (
+                <Link
+                    href={href}
+                    only={['task']}
+                    preserveScroll
+                    preserveState
+                    draggable={false}
+                    onKeyDown={keepKeyFromStartingDrag}
+                    className="text-sm break-words outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+                >
+                    {task.title}
+                </Link>
+            ) : (
+                <span className="text-sm break-words">{task.title}</span>
+            )}
         </Card>
     );
 }

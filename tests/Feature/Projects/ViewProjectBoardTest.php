@@ -47,12 +47,12 @@ test('the board shows each status column\'s tasks in their saved order', functio
     $response->assertInertia(fn (Assert $page) => $page
         ->where('tasks.backlog', [])
         ->where('tasks.todo', [
-            ['id' => $venue->id, 'identifier' => 'OPT-3', 'title' => 'Book the venue'],
-            ['id' => $badges->id, 'identifier' => 'OPT-4', 'title' => 'Order the badges'],
-            ['id' => $roadmap->id, 'identifier' => 'OPT-1', 'title' => 'Draft the roadmap'],
+            ['id' => $venue->id, 'number' => 3, 'identifier' => 'OPT-3', 'title' => 'Book the venue'],
+            ['id' => $badges->id, 'number' => 4, 'identifier' => 'OPT-4', 'title' => 'Order the badges'],
+            ['id' => $roadmap->id, 'number' => 1, 'identifier' => 'OPT-1', 'title' => 'Draft the roadmap'],
         ])
         ->where('tasks.in_progress', [
-            ['id' => $loginBug->id, 'identifier' => 'OPT-2', 'title' => 'Fix the login bug'],
+            ['id' => $loginBug->id, 'number' => 2, 'identifier' => 'OPT-2', 'title' => 'Fix the login bug'],
         ])
         ->where('tasks.done', [])
     );

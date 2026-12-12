@@ -2,19 +2,23 @@
 
 namespace App\Models;
 
+use App\Enums\Status;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
  * @property string $name
  * @property string $key
  * @property int $owner_id
+ * @property int $last_task_number
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -42,6 +46,53 @@ class Project extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();
+    }
+
+    /**
+     * Get the Project's Tasks.
+     *
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class)->chaperone();
+    }
+
+    /**
+     * Add a Task to the top of its Status column with the next Task Identifier, recording its Creator.
+     *
+     * The number is claimed first: claiming it locks the Project's row, so concurrent additions queue up and each sees the column's true top.
+     *
+     * @param  array{title: string, status: Status|string}  $attributes
+     */
+    public function addTask(array $attributes, User $creator): Task
+    {
+        return DB::transaction(function () use ($attributes, $creator): Task {
+            $task = new Task($attributes);
+            $task->number = $this->claimNextTaskNumber();
+            $task->creator()->associate($creator);
+
+            $topPosition = $this->tasks()->where('status', $task->status)->min('position');
+            $task->position = $topPosition === null ? 0 : $topPosition - 1;
+
+            return $this->tasks()->save($task);
+        });
+    }
+
+    /**
+     * Claim the next number in the Project's Task sequence. Numbers are never handed out twice, even after a Task is deleted.
+     *
+     * Call this inside a database transaction, so the claimed number stays locked until the Task using it is saved.
+     */
+    public function claimNextTaskNumber(): int
+    {
+        $this->increment('last_task_number');
+
+        $number = (int) static::query()->whereKey($this->getKey())->value('last_task_number');
+
+        $this->forceFill(['last_task_number' => $number])->syncOriginalAttribute('last_task_number');
+
+        return $number;
     }
 
     /**

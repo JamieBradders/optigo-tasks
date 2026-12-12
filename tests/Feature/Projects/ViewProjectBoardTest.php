@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\Status;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -28,6 +30,31 @@ test('members see the board with the four statuses in order', function () {
             ['value' => 'in_progress', 'label' => 'In Progress'],
             ['value' => 'done', 'label' => 'Done'],
         ])
+    );
+});
+
+test('the board shows each status column\'s tasks in their saved order', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create(['key' => 'OPT']);
+    $roadmap = Task::factory()->for($project)->create(['title' => 'Draft the roadmap', 'status' => Status::Todo, 'position' => 2]);
+    $loginBug = Task::factory()->for($project)->create(['title' => 'Fix the login bug', 'status' => Status::InProgress, 'position' => 0]);
+    $venue = Task::factory()->for($project)->create(['title' => 'Book the venue', 'status' => Status::Todo, 'position' => -1]);
+    $badges = Task::factory()->for($project)->create(['title' => 'Order the badges', 'status' => Status::Todo, 'position' => 1]);
+    Task::factory()->create(['title' => 'Another project\'s task']);
+
+    $response = $this->actingAs($user)->get(route('projects.show', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('tasks.backlog', [])
+        ->where('tasks.todo', [
+            ['id' => $venue->id, 'identifier' => 'OPT-3', 'title' => 'Book the venue'],
+            ['id' => $badges->id, 'identifier' => 'OPT-4', 'title' => 'Order the badges'],
+            ['id' => $roadmap->id, 'identifier' => 'OPT-1', 'title' => 'Draft the roadmap'],
+        ])
+        ->where('tasks.in_progress', [
+            ['id' => $loginBug->id, 'identifier' => 'OPT-2', 'title' => 'Fix the login bug'],
+        ])
+        ->where('tasks.done', [])
     );
 });
 

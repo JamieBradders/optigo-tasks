@@ -7,6 +7,7 @@ use App\Http\Requests\DestroyProjectRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
+use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,31 @@ class ProjectController extends Controller
         return Inertia::render('projects/show', [
             'project' => $project->only(['id', 'name', 'key']),
             'statuses' => Status::options(),
+            'tasks' => fn (): array => $this->boardColumns($project),
         ]);
+    }
+
+    /**
+     * Get the Project's Tasks as board cards, keyed by Status in board order, with each column in its saved order.
+     *
+     * @return array<string, list<array{id: int, identifier: string, title: string}>>
+     */
+    private function boardColumns(Project $project): array
+    {
+        $tasksByStatus = $project->tasks()
+            ->orderBy('position')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy(fn (Task $task): string => $task->status->value);
+
+        return collect(Status::cases())
+            ->mapWithKeys(fn (Status $status): array => [
+                $status->value => $tasksByStatus->get($status->value, collect())
+                    ->map(fn (Task $task): array => $task->only(['id', 'identifier', 'title']))
+                    ->values()
+                    ->all(),
+            ])
+            ->all();
     }
 
     /**

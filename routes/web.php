@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -13,6 +14,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project:key}/settings', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::patch('projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
 });
 
 require __DIR__.'/settings.php';

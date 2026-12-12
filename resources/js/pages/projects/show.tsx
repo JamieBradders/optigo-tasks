@@ -1,13 +1,36 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
+import TaskController from '@/actions/App/Http/Controllers/TaskController';
+import InputError from '@/components/input-error';
+import {
+    Kanban,
+    KanbanBoard,
+    KanbanColumn,
+    KanbanColumnContent,
+    KanbanItem,
+    KanbanOverlay,
+} from '@/components/reui/kanban';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { show } from '@/routes/projects';
-import type { ProjectSummary, StatusOption } from '@/types';
+import type {
+    BoardTask,
+    ProjectSummary,
+    StatusOption,
+    TasksByStatus,
+} from '@/types';
 
 export default function ShowProject({
     project,
     statuses,
+    tasks,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
+    tasks: TasksByStatus;
 }) {
     setLayoutProps({
         breadcrumbs: [
@@ -18,36 +41,190 @@ export default function ShowProject({
         ],
     });
 
+    const [addingToStatus, setAddingToStatus] = useState<string | null>(null);
+
+    useEffect(() => {
+        const reloadTasks = (): void => router.reload({ only: ['tasks'] });
+
+        window.addEventListener('focus', reloadTasks);
+
+        return () => window.removeEventListener('focus', reloadTasks);
+    }, []);
+
     return (
         <>
             <Head title={project.name} />
 
             <h1 className="sr-only">{project.name} board</h1>
 
-            <div className="flex h-full flex-1 gap-4 overflow-x-auto p-4">
-                {statuses.map((status) => (
-                    <section
-                        key={status.value}
-                        aria-label={status.label}
-                        className="flex w-72 shrink-0 flex-col rounded-xl bg-muted/50"
-                    >
-                        <header className="flex items-center gap-2 px-3 py-2.5">
-                            <h2 className="text-sm font-medium">
-                                {status.label}
-                            </h2>
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                0
-                            </span>
-                        </header>
+            {/* Cards cannot be dragged yet, so the board never changes its own value. */}
+            <Kanban
+                value={tasks}
+                onValueChange={() => {}}
+                getItemValue={(task) => String(task.id)}
+                className="flex flex-1 flex-col"
+            >
+                <KanbanBoard className="flex h-full flex-1 gap-4 overflow-x-auto p-4">
+                    {statuses.map((status) => (
+                        <StatusColumn
+                            key={status.value}
+                            project={project}
+                            status={status}
+                            tasks={tasks[status.value]}
+                            isAdding={addingToStatus === status.value}
+                            onStartAdding={() =>
+                                setAddingToStatus(status.value)
+                            }
+                            onStopAdding={() => setAddingToStatus(null)}
+                        />
+                    ))}
+                </KanbanBoard>
 
-                        <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
-                            <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                                No tasks
-                            </p>
-                        </div>
-                    </section>
-                ))}
-            </div>
+                <KanbanOverlay>
+                    {({ value }) => {
+                        const task = Object.values(tasks)
+                            .flat()
+                            .find((task) => String(task.id) === value);
+
+                        return task ? <TaskCard task={task} /> : null;
+                    }}
+                </KanbanOverlay>
+            </Kanban>
         </>
+    );
+}
+
+function StatusColumn({
+    project,
+    status,
+    tasks,
+    isAdding,
+    onStartAdding,
+    onStopAdding,
+}: {
+    project: ProjectSummary;
+    status: StatusOption;
+    tasks: BoardTask[];
+    isAdding: boolean;
+    onStartAdding: () => void;
+    onStopAdding: () => void;
+}) {
+    // Statuses are fixed, so a column gets no KanbanColumnHandle and cannot be dragged.
+    return (
+        <KanbanColumn
+            value={status.value}
+            aria-label={status.label}
+            className="w-72 shrink-0 rounded-xl bg-muted/50"
+        >
+            <header className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
+                <h2 className="text-sm font-medium">{status.label}</h2>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                    {tasks.length}
+                </span>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="ml-auto size-7"
+                    aria-label={`Add task to ${status.label}`}
+                    onClick={onStartAdding}
+                >
+                    <Plus />
+                </Button>
+            </header>
+
+            <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
+                {isAdding && (
+                    <QuickAddTask
+                        project={project}
+                        status={status}
+                        onClose={onStopAdding}
+                    />
+                )}
+
+                <KanbanColumnContent value={status.value} className="flex-1">
+                    {tasks.map((task) => (
+                        <KanbanItem key={task.id} value={String(task.id)}>
+                            <TaskCard task={task} />
+                        </KanbanItem>
+                    ))}
+
+                    {tasks.length === 0 && !isAdding && (
+                        <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                            No tasks
+                        </p>
+                    )}
+                </KanbanColumnContent>
+            </div>
+        </KanbanColumn>
+    );
+}
+
+function TaskCard({ task }: { task: BoardTask }) {
+    return (
+        <Card className="gap-1 rounded-lg px-3 py-2.5 shadow-xs">
+            <span className="text-xs text-muted-foreground tabular-nums">
+                {task.identifier}
+            </span>
+            <span className="text-sm break-words">{task.title}</span>
+        </Card>
+    );
+}
+
+function QuickAddTask({
+    project,
+    status,
+    onClose,
+}: {
+    project: ProjectSummary;
+    status: StatusOption;
+    onClose: () => void;
+}) {
+    const form = useForm({ title: '', status: status.value });
+    const isTitleEmpty = form.data.title.trim() === '';
+
+    const submit = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+
+        if (form.processing || isTitleEmpty) {
+            return;
+        }
+
+        form.post(TaskController.store.url(project), {
+            preserveScroll: true,
+            onSuccess: () => form.reset('title'),
+        });
+    };
+
+    const closeOnEscape = (event: KeyboardEvent<HTMLInputElement>): void => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            onClose();
+        }
+    };
+
+    const closeWhenEmpty = (): void => {
+        if (!form.processing && isTitleEmpty) {
+            onClose();
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className="grid gap-1">
+            <Input
+                value={form.data.title}
+                onChange={(event) => form.setData('title', event.target.value)}
+                onKeyDown={closeOnEscape}
+                onBlur={closeWhenEmpty}
+                placeholder="Task title"
+                aria-label={`New task title in ${status.label}`}
+                aria-invalid={form.errors.title !== undefined}
+                maxLength={255}
+                autoComplete="off"
+                autoFocus
+                className="bg-background"
+            />
+
+            <InputError message={form.errors.title ?? form.errors.status} />
+        </form>
     );
 }

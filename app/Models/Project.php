@@ -143,10 +143,15 @@ class Project extends Model
     }
 
     /**
-     * Determine whether the given user is a Member of the Project.
+     * Determine whether the given user is a Member of the Project. Once the Members have been loaded, they are checked without another
+     * query, so a page can ask about many records of one Project cheaply.
      */
     public function hasMember(User $user): bool
     {
+        if ($this->relationLoaded('members')) {
+            return $this->members->contains($user);
+        }
+
         return $this->members()->whereKey($user->getKey())->exists();
     }
 

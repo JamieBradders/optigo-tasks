@@ -29,3 +29,18 @@ export type TaskDetail = BoardTask & {
 
 /** A Project's Tasks keyed by Status value, in board order, each Status's Tasks in their saved order. */
 export type TasksByStatus = Record<string, BoardTask[]>;
+
+/**
+ * A Comment on a Task, as the detail dialog lists it. The body is Markdown. The author is null once their account has been deleted.
+ * `created_at` is an ISO 8601 time, for showing the exact time. `can` says what the current user may do with the Comment, so the dialog
+ * only offers those actions.
+ */
+export type TaskComment = {
+    id: number;
+    body: string;
+    author: { id: number; name: string } | null;
+    created_at: string;
+    created_at_diff: string;
+    is_edited: boolean;
+    can: { update: boolean; delete: boolean };
+};

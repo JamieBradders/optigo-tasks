@@ -29,6 +29,7 @@ import type {
     BoardTask,
     ProjectSummary,
     StatusOption,
+    TaskComment,
     TaskDetail,
     TasksByStatus,
 } from '@/types';
@@ -40,6 +41,7 @@ export default function ShowProject({
     showAllDone,
     doneWindowDays,
     task,
+    comments,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
@@ -47,6 +49,7 @@ export default function ShowProject({
     showAllDone: boolean;
     doneWindowDays: number;
     task?: TaskDetail;
+    comments?: TaskComment[];
 }) {
     setLayoutProps({
         breadcrumbs: [
@@ -172,7 +175,12 @@ export default function ShowProject({
                 </KanbanOverlay>
             </Kanban>
 
-            <TaskDialog project={project} statuses={statuses} task={task} />
+            <TaskDialog
+                project={project}
+                statuses={statuses}
+                task={task}
+                comments={comments}
+            />
         </>
     );
 }
@@ -352,7 +360,7 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
             {href ? (
                 <Link
                     href={href}
-                    only={['task']}
+                    only={['task', 'comments']}
                     preserveScroll
                     preserveState
                     draggable={false}

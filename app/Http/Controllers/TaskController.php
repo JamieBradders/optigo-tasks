@@ -6,6 +6,7 @@ use App\Concerns\ShowsProjectBoard;
 use App\Enums\Status;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
+use App\Models\Comment;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class TaskController extends Controller
     }
 
     /**
-     * Show the Project's board with the Task open in a dialog over it.
+     * Show the Project's board with the Task open in a dialog over it, and the Task's Comments oldest first.
      */
     public function show(Request $request, Project $project, Task $task): Response
     {
@@ -42,6 +43,28 @@ class TaskController extends Controller
                 'creator' => $task->creator?->only(['id', 'name']),
                 'created_at_diff' => $task->created_at->diffForHumans(),
             ],
+            'comments' => function () use ($request, $project, $task): array {
+                // Every Comment's permissions check membership of this Project, so its Members are loaded once rather than queried per Comment.
+                $project->loadMissing('members');
+
+                return $task->comments()
+                    ->with('author')
+                    ->oldest()
+                    ->oldest('id')
+                    ->get()
+                    ->map(fn (Comment $comment): array => [
+                        ...$comment->only(['id', 'body']),
+                        'author' => $comment->author?->only(['id', 'name']),
+                        'created_at' => $comment->created_at->toIso8601String(),
+                        'created_at_diff' => $comment->created_at->diffForHumans(),
+                        'is_edited' => $comment->edited_at !== null,
+                        'can' => [
+                            'update' => $request->user()->can('update', $comment),
+                            'delete' => $request->user()->can('delete', $comment),
+                        ],
+                    ])
+                    ->all();
+            },
         ]);
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DoneColumnController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
@@ -22,6 +23,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'show'])->name('projects.tasks.show');
     Route::patch('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'update'])->name('projects.tasks.update');
     Route::delete('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'destroy'])->name('projects.tasks.destroy');
+    Route::post('projects/{project:key}/tasks/{task:number}/comments', [CommentController::class, 'store'])->name('projects.tasks.comments.store');
+    Route::patch('projects/{project:key}/tasks/{task:number}/comments/{comment}', [CommentController::class, 'update'])
+        ->scopeBindings()
+        ->name('projects.tasks.comments.update');
+    Route::delete('projects/{project:key}/tasks/{task:number}/comments/{comment}', [CommentController::class, 'destroy'])
+        ->scopeBindings()
+        ->name('projects.tasks.comments.destroy');
     Route::patch('projects/{project:key}/tasks/{task}/position', [TaskPositionController::class, 'update'])
         ->scopeBindings()
         ->name('projects.tasks.position.update');

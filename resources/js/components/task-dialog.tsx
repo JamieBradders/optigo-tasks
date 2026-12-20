@@ -7,6 +7,10 @@ import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
 import { TaskDescription } from '@/components/task-description';
 import type { TaskDescriptionEditorHandle } from '@/components/task-description';
+import {
+    isEscapeKeptByCommentEditor,
+    TaskComments,
+} from '@/components/task-comments';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -31,6 +35,7 @@ import { placeTask, renameTask } from '@/lib/board';
 import type {
     ProjectSummary,
     StatusOption,
+    TaskComment,
     TaskDetail,
     TasksByStatus,
 } from '@/types';
@@ -42,19 +47,26 @@ export function TaskDialog({
     project,
     statuses,
     task,
+    comments,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
     task: TaskDetail | undefined;
+    comments: TaskComment[] | undefined;
 }) {
-    // The Task stays rendered after the page's task prop has gone, so the dialog can animate closed with it.
+    // The Task and its Comments stay rendered after the page's props have gone, so the dialog can animate closed with them.
     const [shownTask, setShownTask] = useState(task);
+    const [shownComments, setShownComments] = useState(comments);
     // The Task the user closed, so the dialog shuts at once instead of waiting for the board's URL to load, and stays shut if a
     // save lands before it does.
     const [closedTaskId, setClosedTaskId] = useState<number>();
 
     if (task !== undefined && task !== shownTask) {
         setShownTask(task);
+    }
+
+    if (comments !== undefined && comments !== shownComments) {
+        setShownComments(comments);
     }
 
     if (task === undefined && closedTaskId !== undefined) {
@@ -87,10 +99,12 @@ export function TaskDialog({
                     project={project}
                     statuses={statuses}
                     task={shownTask}
+                    comments={shownComments ?? []}
                     onClosed={() => {
                         // Unmount once the dialog has animated closed, so reopening the Task starts afresh.
                         if (!isOpen) {
                             setShownTask(undefined);
+                            setShownComments(undefined);
                         }
                     }}
                 />
@@ -103,11 +117,13 @@ function TaskDialogContent({
     project,
     statuses,
     task,
+    comments,
     onClosed,
 }: {
     project: ProjectSummary;
     statuses: StatusOption[];
     task: TaskDetail;
+    comments: TaskComment[];
     onClosed: () => void;
 }) {
     const form = useForm({ title: task.title });
@@ -150,9 +166,15 @@ function TaskDialogContent({
         }
     };
 
-    // Esc first goes to the description while it is being edited, then throws away an unsaved title edit, and only closes the dialog once
-    // there is nothing to lose.
+    // Esc first goes to a Comment editor that is editing a Comment or holds a draft, then to the description while it is being edited, then
+    // throws away an unsaved title edit, and only closes the dialog once there is nothing to lose.
     const handleEscapeKeyDown = (event: globalThis.KeyboardEvent): void => {
+        if (isEscapeKeptByCommentEditor(event)) {
+            event.preventDefault();
+
+            return;
+        }
+
         if (descriptionEditor.current !== null) {
             descriptionEditor.current.handleEscapeKeyDown(event);
 
@@ -235,6 +257,12 @@ function TaskDialogContent({
                     Created by {task.creator?.name ?? 'a deleted user'} ·{' '}
                     {task.created_at_diff}
                 </p>
+
+                <TaskComments
+                    project={project}
+                    task={task}
+                    comments={comments}
+                />
             </div>
 
             <DialogFooter className="flex-row border-t px-10 py-3 sm:justify-start">

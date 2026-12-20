@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -101,6 +102,29 @@ class Task extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    /**
+     * Get the Comments on the Task.
+     *
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class)->chaperone();
+    }
+
+    /**
+     * Add a Comment with the given Markdown body to the Task, written by the given Member.
+     */
+    public function addComment(string $body, User $author): Comment
+    {
+        $comment = new Comment(['body' => $body]);
+        $comment->task()->associate($this);
+        $comment->author()->associate($author);
+        $comment->save();
+
+        return $comment;
     }
 
     /**

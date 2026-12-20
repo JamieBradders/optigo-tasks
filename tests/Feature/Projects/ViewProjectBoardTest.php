@@ -58,6 +58,21 @@ test('the board shows each status column\'s tasks in their saved order', functio
     );
 });
 
+test('the board offers its project\'s members, by name, to mention', function () {
+    $user = User::factory()->create(['name' => 'Grace Hopper']);
+    $teammate = User::factory()->create(['name' => 'Ada Lovelace']);
+    $outsider = User::factory()->create(['name' => 'Alan Turing']);
+    $project = Project::factory()->for($user, 'owner')->hasAttached($teammate, [], 'members')->create();
+    Project::factory()->for($user, 'owner')->hasAttached($outsider, [], 'members')->create();
+
+    $response = $this->actingAs($user)->get(route('projects.show', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page->where('members', [
+        ['id' => $teammate->id, 'name' => 'Ada Lovelace'],
+        ['id' => $user->id, 'name' => 'Grace Hopper'],
+    ]));
+});
+
 test('viewing a board remembers it as the last-visited project', function () {
     $user = User::factory()->create();
     $project = Project::factory()->for($user, 'owner')->create();

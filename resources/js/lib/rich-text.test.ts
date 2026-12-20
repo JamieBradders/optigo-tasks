@@ -1,6 +1,7 @@
 import { Editor } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
-import { richTextExtensions } from '@/lib/rich-text';
+import { renderToHTMLString } from '@tiptap/static-renderer';
+import { markdownToDocument, richTextExtensions } from '@/lib/rich-text';
 
 /** Load Markdown into an editor built from the shared extension set, as the description editor does, and save it back out. */
 function roundTrip(markdown: string): string {
@@ -46,6 +47,15 @@ describe('rich text Markdown round trip', () => {
             'images between paragraphs',
             'Before\n\n![Screenshot](/projects/12/images/a1b2c3.png)\n\nAfter',
         ],
+        ['mentions', 'Ask [mention id="7" label="Ada Lovelace"] to review.'],
+        [
+            'mentions with quotes and brackets in the label',
+            'Thanks [mention id="7" label="Ada &quot;The Countess&quot; &#91;PM&#93;"].',
+        ],
+        [
+            'mentions in lists',
+            '- [ ] [mention id="7" label="Ada Lovelace"] drafts\n- [ ] [mention id="8" label="Grace Hopper"] reviews',
+        ],
     ])('keeps %s unchanged', (_, markdown) => {
         expect(roundTrip(markdown)).toBe(markdown);
     });
@@ -76,5 +86,21 @@ describe('rich text Markdown round trip', () => {
         ].join('\n');
 
         expect(roundTrip(markdown)).toBe(markdown);
+    });
+});
+
+describe('rich text read-only rendering', () => {
+    it('renders a mention as a chip showing the member name', () => {
+        const html = renderToHTMLString({
+            content: markdownToDocument(
+                'Ask [mention id="7" label="Ada Lovelace"] to review.',
+            ),
+            extensions: richTextExtensions(),
+        });
+
+        expect(html).toContain('data-type="mention"');
+        expect(html).toContain('data-id="7"');
+        expect(html).toContain('>@Ada Lovelace</span>');
+        expect(html).not.toContain('[mention');
     });
 });

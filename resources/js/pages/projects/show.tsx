@@ -27,6 +27,7 @@ import { placeTask } from '@/lib/board';
 import { show } from '@/routes/projects';
 import type {
     BoardTask,
+    ProjectMember,
     ProjectSummary,
     StatusOption,
     TaskComment,
@@ -40,6 +41,7 @@ export default function ShowProject({
     tasks,
     showAllDone,
     doneWindowDays,
+    members,
     task,
     comments,
 }: {
@@ -48,6 +50,7 @@ export default function ShowProject({
     tasks: TasksByStatus;
     showAllDone: boolean;
     doneWindowDays: number;
+    members: ProjectMember[];
     task?: TaskDetail;
     comments?: TaskComment[];
 }) {
@@ -177,6 +180,7 @@ export default function ShowProject({
 
             <TaskDialog
                 project={project}
+                members={members}
                 statuses={statuses}
                 task={task}
                 comments={comments}

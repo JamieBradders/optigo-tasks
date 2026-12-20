@@ -8,8 +8,11 @@ import { TaskList } from '@tiptap/extension-task-list';
 import { StarterKit } from '@tiptap/starter-kit';
 import { ImagePlaceholder } from '@/components/extensions/image-placeholder';
 import { Markdown } from '@/components/extensions/markdown';
+import { Mention } from '@/components/extensions/mention';
 import { insertUploadedImages } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
+import { membersMatching } from '@/lib/mentions';
+import type { ProjectMember } from '@/types';
 
 /**
  * Images are uploaded and referenced by URL, never embedded as base64 data URLs (ADR 0002). A data URL image is replaced by its alt text when
@@ -31,11 +34,17 @@ const ImageByUrl = Image.extend({
  * offers formatting Markdown can represent, and every editor on a page shares it because Tiptap shares Markdown tokenizers between them.
  *
  * Given an uploader, it also lets images be pasted, dropped, or chosen in an image placeholder. Each one is uploaded and inserted by URL.
+ * Typing `@` offers the given Members to mention. A Mention is stored as `[mention id="…" label="…"]` and rendered as a chip.
  */
 export function richTextExtensions({
     placeholder = '',
     uploadImage,
-}: { placeholder?: string; uploadImage?: UploadImage } = {}): Extensions {
+    members = [],
+}: {
+    placeholder?: string;
+    uploadImage?: UploadImage;
+    members?: ProjectMember[];
+} = {}): Extensions {
     return [
         StarterKit.configure({
             underline: false,
@@ -48,6 +57,12 @@ export function richTextExtensions({
         TaskItem.configure({ nested: true }),
         ImageByUrl,
         Placeholder.configure({ placeholder }),
+        Mention.configure({
+            items: (query) => membersMatching(members, query),
+            // Rich text is edited inside the Task dialog. Outside the dialog, the menu could not be clicked and clicking it would close the
+            // dialog, so it is mounted inside it, falling back to the page body when there is no dialog.
+            suggestion: { container: '[role="dialog"]' },
+        }),
         Markdown.configure({ pasteMarkdown: true }),
         ...(uploadImage === undefined
             ? []

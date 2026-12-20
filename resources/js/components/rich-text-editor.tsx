@@ -10,28 +10,33 @@ import {
     slashCommandPluginKey,
 } from '@/components/block-editor/extensions';
 import { imagePlaceholderSlashCommandItem } from '@/components/extensions/image-placeholder';
+import { isMentionActive } from '@/components/extensions/mention';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
+import type { ProjectMember } from '@/types';
 import '@/components/block-editor/style.css';
+import '@/components/extensions/mention/style.css';
 
 /**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
- * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Its Markdown is read back with
- * `editor.getMarkdown()`.
+ * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Typing `@` offers the given Members to
+ * mention. Its Markdown is read back with `editor.getMarkdown()`.
  */
 export function useRichTextEditor({
     markdown,
     placeholder,
     uploadImage,
+    members,
 }: {
     markdown: string;
     placeholder?: string;
     uploadImage?: UploadImage;
+    members?: ProjectMember[];
 }): Editor | null {
     return useEditor({
         extensions: [
-            ...richTextExtensions({ placeholder, uploadImage }),
+            ...richTextExtensions({ placeholder, uploadImage, members }),
             SlashCommand.configure({
                 suggestion: getSlashCommandSuggestion(
                     uploadImage === undefined
@@ -49,11 +54,15 @@ export function useRichTextEditor({
     });
 }
 
-/** Whether the `/` slash command menu is open, so a key such as Esc belongs to it rather than to anything around the editor. */
-export function isSlashMenuOpen(editor: Editor | null): boolean {
+/**
+ * Whether the `/` slash command menu or the `@` Mention menu is open, so a key such as Esc belongs to it rather than to anything around
+ * the editor.
+ */
+export function isSuggestionMenuOpen(editor: Editor | null): boolean {
     return (
         editor !== null &&
-        slashCommandPluginKey.getState(editor.state)?.active === true
+        (slashCommandPluginKey.getState(editor.state)?.active === true ||
+            isMentionActive(editor.state))
     );
 }
 

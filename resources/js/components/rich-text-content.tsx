@@ -1,6 +1,7 @@
 import { StaticRenderer } from '@/components/static-renderer';
 import { markdownToDocument, richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
+import '@/components/extensions/mention/style.css';
 import '@/components/static-renderer/style.css';
 
 const extensions = richTextExtensions();

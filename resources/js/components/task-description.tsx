@@ -7,13 +7,13 @@ import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import {
-    isSlashMenuOpen,
+    isSuggestionMenuOpen,
     RichTextEditor,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
 import { projectImageUploader } from '@/lib/image-uploads';
-import type { ProjectSummary, TaskDetail } from '@/types';
+import type { ProjectMember, ProjectSummary, TaskDetail } from '@/types';
 
 /** Lets the Task dialog hand Esc to the description while it is being edited, rather than closing. */
 export type TaskDescriptionEditorHandle = {
@@ -25,10 +25,12 @@ export type TaskDescriptionEditorHandle = {
  */
 export function TaskDescription({
     project,
+    members,
     task,
     editorRef,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
     editorRef: Ref<TaskDescriptionEditorHandle>;
 }) {
@@ -70,6 +72,7 @@ export function TaskDescription({
                 <TaskDescriptionEditor
                     ref={editorRef}
                     project={project}
+                    members={members}
                     task={task}
                     onDone={() => setIsEditing(false)}
                 />
@@ -95,11 +98,13 @@ export function TaskDescription({
 
 function TaskDescriptionEditor({
     project,
+    members,
     task,
     onDone,
     ref,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
     onDone: () => void;
     ref: Ref<TaskDescriptionEditorHandle>;
@@ -108,12 +113,13 @@ function TaskDescriptionEditor({
         markdown: task.description ?? '',
         placeholder: "Write, or press '/' for commands…",
         uploadImage: projectImageUploader(project),
+        members,
     });
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string>();
 
-    // Esc never closes the dialog while the description is open. It closes the slash command menu or the link field if one is open, and
-    // otherwise throws the edit away.
+    // Esc never closes the dialog while the description is open. It closes the slash command menu, the Mention menu or the link field if
+    // one is open, and otherwise throws the edit away.
     useImperativeHandle(ref, () => ({
         handleEscapeKeyDown: (event) => {
             event.preventDefault();
@@ -122,7 +128,7 @@ function TaskDescriptionEditor({
                 event.target instanceof Element &&
                 event.target.closest('.block-editor-bubble-menu') !== null;
 
-            if (!isSlashMenuOpen(editor) && !isInBubbleMenu) {
+            if (!isSuggestionMenuOpen(editor) && !isInBubbleMenu) {
                 onDone();
             }
         },

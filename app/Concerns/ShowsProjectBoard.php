@@ -5,6 +5,7 @@ namespace App\Concerns;
 use App\Enums\Status;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,8 +32,23 @@ trait ShowsProjectBoard
             'tasks' => fn (): array => $this->boardColumns($project, $showAllDone),
             'showAllDone' => $showAllDone,
             'doneWindowDays' => Task::DONE_WINDOW_DAYS,
+            'members' => fn (): array => $this->mentionableMembers($project),
             ...$props,
         ]);
+    }
+
+    /**
+     * Get the Project's Members by name, for the `@` menu that mentions them in rich text. Only this Project's Members are offered.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    private function mentionableMembers(Project $project): array
+    {
+        return $project->members()
+            ->orderBy('name')
+            ->get(['users.id', 'users.name'])
+            ->map(fn (User $member): array => $member->only(['id', 'name']))
+            ->all();
     }
 
     /**

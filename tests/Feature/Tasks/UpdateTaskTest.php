@@ -4,6 +4,8 @@ use App\Enums\Status;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('a member renames a task', function () {
@@ -63,6 +65,25 @@ test('a member saves a markdown description', function () {
         ->description->toBe($description)
         ->title->toBe('Write the release notes')
         ->status->toBe(Status::Todo);
+});
+
+test('a description mentioning a member is saved as written and notifies no one', function () {
+    Notification::fake();
+    Mail::fake();
+    $user = User::factory()->create();
+    $teammate = User::factory()->create(['name' => 'Ada Lovelace']);
+    $project = Project::factory()->hasAttached([$user, $teammate], [], 'members')->create();
+    $task = Task::factory()->for($project)->create();
+    $description = "Ask [mention id=\"{$teammate->id}\" label=\"Ada Lovelace\"] to review.";
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => $description,
+    ]);
+
+    $response->assertRedirect(route('projects.tasks.show', [$project, $task]));
+    expect($task->fresh()->description)->toBe($description);
+    Notification::assertNothingSent();
+    Mail::assertNothingOutgoing();
 });
 
 test('a member clears a task\'s description', function () {

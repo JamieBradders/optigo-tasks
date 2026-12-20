@@ -3,6 +3,8 @@
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
 test('a member posts a markdown comment on a task', function () {
     $user = User::factory()->create();
@@ -19,6 +21,25 @@ test('a member posts a markdown comment on a task', function () {
         ->body->toBe($body)
         ->author_id->toBe($user->id)
         ->edited_at->toBeNull();
+});
+
+test('a comment mentioning a member is posted as written and notifies no one', function () {
+    Notification::fake();
+    Mail::fake();
+    $user = User::factory()->create();
+    $teammate = User::factory()->create(['name' => 'Ada Lovelace']);
+    $project = Project::factory()->hasAttached([$user, $teammate], [], 'members')->create();
+    $task = Task::factory()->for($project)->create();
+    $body = "Thanks [mention id=\"{$teammate->id}\" label=\"Ada Lovelace\"], shipped.";
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.comments.store', [$project, $task]), [
+        'body' => $body,
+    ]);
+
+    $response->assertRedirect(route('projects.tasks.show', [$project, $task]));
+    expect($task->comments()->sole()->body)->toBe($body);
+    Notification::assertNothingSent();
+    Mail::assertNothingOutgoing();
 });
 
 test('a blank comment is not posted', function () {

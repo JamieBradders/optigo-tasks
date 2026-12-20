@@ -33,6 +33,7 @@ import {
 import { show } from '@/routes/projects';
 import { placeTask, renameTask } from '@/lib/board';
 import type {
+    ProjectMember,
     ProjectSummary,
     StatusOption,
     TaskComment,
@@ -45,11 +46,13 @@ import type {
  */
 export function TaskDialog({
     project,
+    members,
     statuses,
     task,
     comments,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     statuses: StatusOption[];
     task: TaskDetail | undefined;
     comments: TaskComment[] | undefined;
@@ -97,6 +100,7 @@ export function TaskDialog({
                 <TaskDialogContent
                     key={shownTask.id}
                     project={project}
+                    members={members}
                     statuses={statuses}
                     task={shownTask}
                     comments={shownComments ?? []}
@@ -115,12 +119,14 @@ export function TaskDialog({
 
 function TaskDialogContent({
     project,
+    members,
     statuses,
     task,
     comments,
     onClosed,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     statuses: StatusOption[];
     task: TaskDetail;
     comments: TaskComment[];
@@ -249,6 +255,7 @@ function TaskDialogContent({
 
                 <TaskDescription
                     project={project}
+                    members={members}
                     task={task}
                     editorRef={descriptionEditor}
                 />
@@ -260,6 +267,7 @@ function TaskDialogContent({
 
                 <TaskComments
                     project={project}
+                    members={members}
                     task={task}
                     comments={comments}
                 />

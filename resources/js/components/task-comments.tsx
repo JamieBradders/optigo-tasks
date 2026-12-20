@@ -9,6 +9,7 @@ import CommentController from '@/actions/App/Http/Controllers/CommentController'
 import { BubbleMenu } from '@/components/block-editor';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
+import { isSuggestionMenuOpen } from '@/components/rich-text-editor';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,8 +36,14 @@ import { useInitials } from '@/hooks/use-initials';
 import { projectImageUploader } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
-import type { ProjectSummary, TaskComment, TaskDetail } from '@/types';
+import type {
+    ProjectMember,
+    ProjectSummary,
+    TaskComment,
+    TaskDetail,
+} from '@/types';
 import '@/components/block-editor/style.css';
+import '@/components/extensions/mention/style.css';
 
 /**
  * Whether a key press came from inside a Comment editor that should keep Esc to itself, rather than letting it close the Task dialog: one
@@ -57,10 +64,12 @@ export function isEscapeKeptByCommentEditor(event: Event): boolean {
  */
 export function TaskComments({
     project,
+    members,
     task,
     comments,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
     comments: TaskComment[];
 }) {
@@ -79,6 +88,7 @@ export function TaskComments({
                         <CommentItem
                             key={comment.id}
                             project={project}
+                            members={members}
                             task={task}
                             comment={comment}
                         />
@@ -86,17 +96,19 @@ export function TaskComments({
                 </ol>
             )}
 
-            <NewComment project={project} task={task} />
+            <NewComment project={project} members={members} task={task} />
         </section>
     );
 }
 
 function CommentItem({
     project,
+    members,
     task,
     comment,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
     comment: TaskComment;
 }) {
@@ -148,6 +160,7 @@ function CommentItem({
                 {isEditing ? (
                     <EditComment
                         project={project}
+                        members={members}
                         task={task}
                         comment={comment}
                         onDone={() => setIsEditing(false)}
@@ -227,9 +240,11 @@ function CommentMenu({
 
 function NewComment({
     project,
+    members,
     task,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
 }) {
     const { auth } = usePage().props;
@@ -239,6 +254,7 @@ function NewComment({
         markdown: '',
         placeholder: 'Leave a comment…',
         uploadImage: projectImageUploader(project),
+        members,
         onSubmit: () => post(),
     });
 
@@ -291,11 +307,13 @@ function NewComment({
 
 function EditComment({
     project,
+    members,
     task,
     comment,
     onDone,
 }: {
     project: ProjectSummary;
+    members: ProjectMember[];
     task: TaskDetail;
     comment: TaskComment;
     onDone: () => void;
@@ -306,6 +324,7 @@ function EditComment({
         markdown: comment.body,
         autofocus: true,
         uploadImage: projectImageUploader(project),
+        members,
         onSubmit: () => save(),
     });
 
@@ -361,20 +380,22 @@ function EditComment({
 }
 
 /**
- * An editor for a Comment over the given Markdown, built from the shared extension set. Images pasted or dropped into it are uploaded.
- * ⌘/Ctrl+Enter submits it. Its Markdown is read back with `editor.getMarkdown()`.
+ * An editor for a Comment over the given Markdown, built from the shared extension set. Images pasted or dropped into it are uploaded,
+ * and typing `@` offers the given Members to mention. ⌘/Ctrl+Enter submits it. Its Markdown is read back with `editor.getMarkdown()`.
  */
 function useCommentEditor({
     markdown,
     placeholder,
     autofocus = false,
     uploadImage,
+    members,
     onSubmit,
 }: {
     markdown: string;
     placeholder?: string;
     autofocus?: boolean;
     uploadImage: UploadImage;
+    members: ProjectMember[];
     onSubmit: () => void;
 }): Editor | null {
     // The editor is created once, so it reaches the latest submit handler through a ref.
@@ -385,7 +406,7 @@ function useCommentEditor({
     });
 
     return useEditor({
-        extensions: richTextExtensions({ placeholder, uploadImage }),
+        extensions: richTextExtensions({ placeholder, uploadImage, members }),
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
@@ -438,7 +459,13 @@ function CommentEditor({
             event.target instanceof Element &&
             event.target.closest('.block-editor-bubble-menu') !== null;
 
-        if (event.key !== 'Escape' || isInBubbleMenu) {
+        // An Esc while the `@` Mention menu is open only closes the menu. This runs before the editor handles the key, while the menu is
+        // still open.
+        if (
+            event.key !== 'Escape' ||
+            isInBubbleMenu ||
+            isSuggestionMenuOpen(editor)
+        ) {
             return;
         }
 
@@ -453,7 +480,7 @@ function CommentEditor({
         <div
             data-comment-editor
             data-keeps-escape={onCancel !== undefined || !isEmpty}
-            onKeyDown={handleEscape}
+            onKeyDownCapture={handleEscape}
             className={className}
         >
             <div className="rounded-lg border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">

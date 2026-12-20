@@ -4,6 +4,12 @@ export type ProjectSummary = {
     key: string;
 };
 
+/** A Member of a Project, as the `@` menu offers them for Mentions. */
+export type ProjectMember = {
+    id: number;
+    name: string;
+};
+
 export type StatusOption = {
     value: string;
     label: string;

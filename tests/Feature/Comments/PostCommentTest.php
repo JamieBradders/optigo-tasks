@@ -47,6 +47,19 @@ test('a comment may not be longer than 65535 characters', function () {
     expect($task->comments()->exists())->toBeFalse();
 });
 
+test('a comment with an embedded data image is not posted', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create();
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.comments.store', [$project, $task]), [
+        'body' => '![screenshot](data:image/png;base64,iVBORw0KGgo=)',
+    ]);
+
+    $response->assertInvalid(['body' => 'Images in the body must be uploaded, not embedded.']);
+    expect($task->comments()->exists())->toBeFalse();
+});
+
 test('a comment cannot be posted through another project', function () {
     $user = User::factory()->create();
     $project = Project::factory()->hasAttached($user, [], 'members')->create(['key' => 'OPT']);

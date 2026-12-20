@@ -32,6 +32,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useInitials } from '@/hooks/use-initials';
+import { projectImageUploader } from '@/lib/image-uploads';
+import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import type { ProjectSummary, TaskComment, TaskDetail } from '@/types';
 import '@/components/block-editor/style.css';
@@ -236,6 +238,7 @@ function NewComment({
     const editor = useCommentEditor({
         markdown: '',
         placeholder: 'Leave a comment…',
+        uploadImage: projectImageUploader(project),
         onSubmit: () => post(),
     });
 
@@ -302,6 +305,7 @@ function EditComment({
     const editor = useCommentEditor({
         markdown: comment.body,
         autofocus: true,
+        uploadImage: projectImageUploader(project),
         onSubmit: () => save(),
     });
 
@@ -357,18 +361,20 @@ function EditComment({
 }
 
 /**
- * An editor for a Comment over the given Markdown, built from the shared extension set. ⌘/Ctrl+Enter submits it. Its Markdown is read back
- * with `editor.getMarkdown()`.
+ * An editor for a Comment over the given Markdown, built from the shared extension set. Images pasted or dropped into it are uploaded.
+ * ⌘/Ctrl+Enter submits it. Its Markdown is read back with `editor.getMarkdown()`.
  */
 function useCommentEditor({
     markdown,
     placeholder,
     autofocus = false,
+    uploadImage,
     onSubmit,
 }: {
     markdown: string;
     placeholder?: string;
     autofocus?: boolean;
+    uploadImage: UploadImage;
     onSubmit: () => void;
 }): Editor | null {
     // The editor is created once, so it reaches the latest submit handler through a ref.
@@ -379,7 +385,7 @@ function useCommentEditor({
     });
 
     return useEditor({
-        extensions: richTextExtensions({ placeholder }),
+        extensions: richTextExtensions({ placeholder, uploadImage }),
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,

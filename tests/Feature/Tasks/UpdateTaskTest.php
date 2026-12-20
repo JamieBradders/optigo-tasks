@@ -91,6 +91,42 @@ test('a task description may not be longer than 65535 characters', function () {
     expect($task->fresh()->description)->toBe('Ship the release notes.');
 });
 
+test('a description with an embedded data image is refused', function (string $description) {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create(['description' => 'Ship the release notes.']);
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => $description,
+    ]);
+
+    $response->assertInvalid(['description' => 'Images in the description must be uploaded, not embedded.']);
+    expect($task->fresh()->description)->toBe('Ship the release notes.');
+})->with([
+    'a markdown image' => "Before\n\n![screenshot](data:image/png;base64,iVBORw0KGgo=)",
+    'a markdown image in angle brackets' => '![screenshot](<data:image/png;base64,iVBORw0KGgo=>)',
+    'a markdown image with an upper-case scheme' => '![screenshot]( DATA:image/png;base64,iVBORw0KGgo=)',
+    'a reference-style image' => "![screenshot][shot]\n\n[shot]: data:image/png;base64,iVBORw0KGgo=",
+    'a markdown image with brackets in its alt text' => '![a [b] c](data:image/png;base64,iVBORw0KGgo=)',
+    'a markdown image with an escaped bracket in its alt text' => '![a\\]b](data:image/png;base64,iVBORw0KGgo=)',
+    'an html image' => '<img alt="screenshot" src="data:image/png;base64,iVBORw0KGgo=">',
+    'an html image with a srcset' => '<img alt="screenshot" srcset="data:image/png;base64,iVBORw0KGgo= 2x">',
+]);
+
+test('a description may link to uploaded images and mention data urls in its text', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create();
+    $description = "![screenshot](/projects/{$project->id}/images/screenshot.png)\n\nNever paste `data:image/png` URLs.";
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'description' => $description,
+    ]);
+
+    $response->assertRedirect(route('projects.tasks.show', [$project, $task]));
+    expect($task->fresh()->description)->toBe($description);
+});
+
 test('changing a task\'s status moves it to the top of its new column', function () {
     $user = User::factory()->create();
     $project = Project::factory()->hasAttached($user, [], 'members')->create();

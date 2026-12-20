@@ -12,6 +12,7 @@ import {
     useRichTextEditor,
 } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
+import { projectImageUploader } from '@/lib/image-uploads';
 import type { ProjectSummary, TaskDetail } from '@/types';
 
 /** Lets the Task dialog hand Esc to the description while it is being edited, rather than closing. */
@@ -106,6 +107,7 @@ function TaskDescriptionEditor({
     const editor = useRichTextEditor({
         markdown: task.description ?? '',
         placeholder: "Write, or press '/' for commands…",
+        uploadImage: projectImageUploader(project),
     });
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string>();

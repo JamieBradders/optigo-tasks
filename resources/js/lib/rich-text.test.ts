@@ -37,8 +37,25 @@ describe('rich text Markdown round trip', () => {
         ['task lists', '- [ ] Write the notes\n- [x] Book the venue'],
         ['links', 'Read the [release notes](https://example.com/notes).'],
         ['dividers', 'Above\n\n---\n\nBelow'],
+        ['images', '![Screenshot](/projects/12/images/a1b2c3.png)'],
+        [
+            'images with a title',
+            '![Screenshot](/projects/12/images/a1b2c3.png "The board")',
+        ],
+        [
+            'images between paragraphs',
+            'Before\n\n![Screenshot](/projects/12/images/a1b2c3.png)\n\nAfter',
+        ],
     ])('keeps %s unchanged', (_, markdown) => {
         expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it('replaces images embedded as data URLs with their alt text', () => {
+        expect(
+            roundTrip(
+                'Before\n\n![Screenshot](data:image/png;base64,iVBORw0KGgo=)\n\nAfter',
+            ),
+        ).toBe('Before\n\nScreenshot\n\nAfter');
     });
 
     it('keeps a mixed description unchanged', () => {

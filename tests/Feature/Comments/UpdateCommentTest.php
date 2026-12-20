@@ -52,6 +52,22 @@ test('a comment may not be edited to be longer than 65535 characters', function 
     expect($comment->fresh()->body)->toBe('Draft is ready.');
 });
 
+test('a comment cannot be edited to embed a data image', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $task = Task::factory()->for($project)->create();
+    $comment = Comment::factory()->for($task)->for($user, 'author')->create(['body' => 'Draft is ready.']);
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.comments.update', [$project, $task, $comment]), [
+        'body' => '![screenshot](data:image/png;base64,iVBORw0KGgo=)',
+    ]);
+
+    $response->assertInvalid(['body' => 'Images in the body must be uploaded, not embedded.']);
+    expect($comment->fresh())
+        ->body->toBe('Draft is ready.')
+        ->edited_at->toBeNull();
+});
+
 test('members cannot edit someone else\'s comment', function () {
     $user = User::factory()->create();
     $project = Project::factory()->hasAttached($user, [], 'members')->create();

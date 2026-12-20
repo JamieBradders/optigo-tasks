@@ -3,6 +3,7 @@
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DoneColumnController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImageController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskPositionController;
@@ -17,6 +18,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project:key}/settings', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::patch('projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+    Route::post('projects/{project:key}/images', [ImageController::class, 'store'])->name('projects.images.store');
+    // Image URLs are stored in Markdown, so they name the Project by its id, which never changes, rather than by its Key.
+    Route::get('projects/{project:id}/images/{image}', [ImageController::class, 'show'])
+        ->where('image', '[A-Za-z0-9]+\.[A-Za-z0-9]+')
+        ->name('projects.images.show');
     Route::put('projects/{project:key}/done-column', [DoneColumnController::class, 'update'])->name('projects.done-column.update');
 
     Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');

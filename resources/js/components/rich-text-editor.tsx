@@ -5,27 +5,42 @@ import {
     SlashCommand,
     getSlashCommandSuggestion,
 } from '@/components/block-editor';
-import { slashCommandPluginKey } from '@/components/block-editor/extensions';
+import {
+    defaultSlashCommandItems,
+    slashCommandPluginKey,
+} from '@/components/block-editor/extensions';
+import { imagePlaceholderSlashCommandItem } from '@/components/extensions/image-placeholder';
+import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
 import '@/components/block-editor/style.css';
 
 /**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
- * Its Markdown is read back with `editor.getMarkdown()`.
+ * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Its Markdown is read back with
+ * `editor.getMarkdown()`.
  */
 export function useRichTextEditor({
     markdown,
     placeholder,
+    uploadImage,
 }: {
     markdown: string;
     placeholder?: string;
+    uploadImage?: UploadImage;
 }): Editor | null {
     return useEditor({
         extensions: [
-            ...richTextExtensions({ placeholder }),
+            ...richTextExtensions({ placeholder, uploadImage }),
             SlashCommand.configure({
-                suggestion: getSlashCommandSuggestion(),
+                suggestion: getSlashCommandSuggestion(
+                    uploadImage === undefined
+                        ? undefined
+                        : [
+                              ...defaultSlashCommandItems,
+                              imagePlaceholderSlashCommandItem,
+                          ],
+                ),
             }),
         ],
         content: markdown,

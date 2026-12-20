@@ -156,6 +156,15 @@ class Project extends Model
     }
 
     /**
+     * Get the directory on the private disk that holds the images uploaded to the Project's rich text. It is named after the Project's id,
+     * not its Key, so image URLs stored in Markdown keep working when the Key changes.
+     */
+    public function imagesDirectory(): string
+    {
+        return "projects/{$this->getKey()}/images";
+    }
+
+    /**
      * Determine whether the given user is the Project's Owner.
      */
     public function isOwnedBy(User $user): bool

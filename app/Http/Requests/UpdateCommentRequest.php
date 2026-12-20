@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Comment;
+use App\Rules\DoesNotEmbedImages;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,7 +27,7 @@ class UpdateCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:65535'],
+            'body' => ['required', 'string', 'max:65535', new DoesNotEmbedImages],
         ];
     }
 

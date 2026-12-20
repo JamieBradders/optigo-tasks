@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Comment;
 use App\Models\Task;
+use App\Rules\DoesNotEmbedImages;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +28,7 @@ class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => ['required', 'string', 'max:65535'],
+            'body' => ['required', 'string', 'max:65535', new DoesNotEmbedImages],
         ];
     }
 

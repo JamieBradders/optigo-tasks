@@ -5,18 +5,38 @@ export type CopiedValue = string | null;
 export type CopyFn = (text: string) => Promise<boolean>;
 export type UseClipboardReturn = [CopiedValue, CopyFn];
 
+/**
+ * Copy text by selecting it in an off-screen textarea. Browsers only offer the Clipboard API on HTTPS or localhost, and a self-hosted
+ * install is often served over plain HTTP, so this older route keeps copying working there.
+ */
+function copyBySelecting(text: string): boolean {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '0';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    try {
+        return document.execCommand('copy');
+    } finally {
+        textarea.remove();
+    }
+}
+
 export function useClipboard(): UseClipboardReturn {
     const [copiedText, setCopiedText] = useState<CopiedValue>(null);
 
     const copy: CopyFn = async (text) => {
-        if (!navigator?.clipboard) {
-            console.warn('Clipboard not supported');
-
-            return false;
-        }
-
         try {
-            await navigator.clipboard.writeText(text);
+            if (window.isSecureContext && navigator.clipboard) {
+                await navigator.clipboard.writeText(text);
+            } else if (!copyBySelecting(text)) {
+                throw new Error('Copying is not supported');
+            }
+
             setCopiedText(text);
 
             return true;

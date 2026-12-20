@@ -35,6 +35,14 @@ class ProjectPolicy
     }
 
     /**
+     * Determine whether the user can manage the Project's Members: invite people, and resend or revoke Invitations. Only the Owner can.
+     */
+    public function manageMembers(User $user, Project $project): Response
+    {
+        return $this->ownerOnly($user, $project, 'Only the project owner can manage members.');
+    }
+
+    /**
      * Allow the Owner, refuse other Members, and hide the Project from non-Members.
      */
     private function ownerOnly(User $user, Project $project, string $message): Response

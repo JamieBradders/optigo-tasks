@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -35,7 +36,7 @@ test('the owner sees the settings with every owner action available', function (
         ->component('projects/settings')
         ->where('project', ['id' => $project->id, 'name' => 'Optigo', 'key' => 'OPT'])
         ->where('owner', ['id' => $owner->id, 'name' => 'Ada'])
-        ->where('can', ['update' => true, 'delete' => true])
+        ->where('can', ['update' => true, 'delete' => true, 'manageMembers' => true])
     );
 });
 
@@ -48,7 +49,58 @@ test('other members see the settings without the owner actions', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('projects/settings')
-        ->where('can', ['update' => false, 'delete' => false])
+        ->where('can', ['update' => false, 'delete' => false, 'manageMembers' => false])
+    );
+});
+
+test('the settings list the members, owner first, and the invitations with their expiry and link', function () {
+    $owner = User::factory()->create(['name' => 'Zoe', 'email' => 'zoe@example.com']);
+    $member = User::factory()->create(['name' => 'Ada', 'email' => 'ada@example.com']);
+    $project = Project::factory()->for($owner, 'owner')->hasAttached($member, [], 'members')->create();
+    $this->travelTo('2026-12-01 09:00:00');
+    $expired = Invitation::factory()->for($project)->create(['email' => 'linus@example.com']);
+    $this->travelTo('2026-12-20 10:00:00');
+    $pending = Invitation::factory()->for($project)->create(['email' => 'grace@example.com']);
+
+    $response = $this->actingAs($owner)->get(route('projects.edit', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('members', [
+            ['id' => $owner->id, 'name' => 'Zoe', 'email' => 'zoe@example.com', 'is_owner' => true],
+            ['id' => $member->id, 'name' => 'Ada', 'email' => 'ada@example.com', 'is_owner' => false],
+        ])
+        ->where('invitations', [
+            [
+                'id' => $pending->id,
+                'email' => 'grace@example.com',
+                'expires_at' => '2026-12-27T10:00:00+00:00',
+                'expires_on' => '27 Dec 2026',
+                'is_expired' => false,
+                'url' => route('invitations.show', $pending->token),
+            ],
+            [
+                'id' => $expired->id,
+                'email' => 'linus@example.com',
+                'expires_at' => '2026-12-08T09:00:00+00:00',
+                'expires_on' => '8 Dec 2026',
+                'is_expired' => true,
+                'url' => route('invitations.show', $expired->token),
+            ],
+        ])
+    );
+});
+
+test('other members see the invitations without their links', function () {
+    $member = User::factory()->create();
+    $project = Project::factory()->hasAttached($member, [], 'members')->create();
+    Invitation::factory()->for($project)->create(['email' => 'grace@example.com']);
+
+    $response = $this->actingAs($member)->get(route('projects.edit', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->has('invitations', 1)
+        ->where('invitations.0.email', 'grace@example.com')
+        ->where('invitations.0.url', null)
     );
 });
 

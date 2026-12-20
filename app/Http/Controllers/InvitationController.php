@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreInvitationRequest;
+use App\Mail\InvitationMail;
+use App\Models\Invitation;
+use App\Models\Project;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
+
+class InvitationController extends Controller
+{
+    /**
+     * Invite someone to the Project by email. They are sent the link, which the Owner can also copy from the Project's settings.
+     */
+    public function store(StoreInvitationRequest $request, Project $project): RedirectResponse
+    {
+        $invitation = $project->invitations()->create($request->validated());
+
+        return $this->sendAndReturnToSettings($invitation, __('Invitation sent to :email.', ['email' => $invitation->email]));
+    }
+
+    /**
+     * Email the Invitation again and restart its 7 days.
+     */
+    public function resend(Project $project, Invitation $invitation): RedirectResponse
+    {
+        Gate::authorize('manageMembers', $project);
+
+        $invitation->renew();
+
+        return $this->sendAndReturnToSettings($invitation, __('Invitation resent to :email.', ['email' => $invitation->email]));
+    }
+
+    /**
+     * Revoke the Invitation, so its link stops working.
+     */
+    public function destroy(Project $project, Invitation $invitation): RedirectResponse
+    {
+        Gate::authorize('manageMembers', $project);
+
+        $invitation->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation to :email revoked.', ['email' => $invitation->email])]);
+
+        return to_route('projects.edit', $project);
+    }
+
+    /**
+     * Email the Invitation's link to the invited address and return the Owner to the Project's settings.
+     */
+    private function sendAndReturnToSettings(Invitation $invitation, string $message): RedirectResponse
+    {
+        Mail::to($invitation->email)->send(new InvitationMail($invitation));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return to_route('projects.edit', $invitation->project);
+    }
+}

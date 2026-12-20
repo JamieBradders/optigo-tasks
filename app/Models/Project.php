@@ -49,6 +49,16 @@ class Project extends Model
     }
 
     /**
+     * Get the Project's pending Invitations.
+     *
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class)->chaperone();
+    }
+
+    /**
      * Get the Project's Tasks.
      *
      * @return HasMany<Task, $this>

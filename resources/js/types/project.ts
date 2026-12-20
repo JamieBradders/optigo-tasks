@@ -50,3 +50,24 @@ export type TaskComment = {
     is_edited: boolean;
     can: { update: boolean; delete: boolean };
 };
+
+/** A Member as the Project's settings list them. The Owner is marked. */
+export type ProjectMemberListing = {
+    id: number;
+    name: string;
+    email: string;
+    is_owner: boolean;
+};
+
+/**
+ * An Invitation as the Project's settings list it. `expires_at` is an ISO 8601 time, and `expires_on` its date formatted on the server,
+ * so server and browser render the same text. `url` is the link to accept it, given only to the Owner, who can copy and share it.
+ */
+export type PendingInvitation = {
+    id: number;
+    email: string;
+    expires_at: string;
+    expires_on: string;
+    is_expired: boolean;
+    url: string | null;
+};

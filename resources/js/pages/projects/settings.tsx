@@ -4,6 +4,7 @@ import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ProjectMembers from '@/components/project-members';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -18,17 +19,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { normalizeProjectKeyInput } from '@/lib/project-key';
 import { edit, show } from '@/routes/projects';
-import type { ProjectSummary } from '@/types';
+import type {
+    PendingInvitation,
+    ProjectMemberListing,
+    ProjectSummary,
+} from '@/types';
 
 type ProjectSettingsProps = {
     project: ProjectSummary;
     owner: { id: number; name: string };
-    can: { update: boolean; delete: boolean };
+    members: ProjectMemberListing[];
+    invitations: PendingInvitation[];
+    can: { update: boolean; delete: boolean; manageMembers: boolean };
 };
 
 export default function ProjectSettings({
     project,
     owner,
+    members,
+    invitations,
     can,
 }: ProjectSettingsProps) {
     setLayoutProps({
@@ -57,6 +66,13 @@ export default function ProjectSettings({
                             owner={owner}
                         />
                     )}
+
+                    <ProjectMembers
+                        project={project}
+                        members={members}
+                        invitations={invitations}
+                        canManageMembers={can.manageMembers}
+                    />
 
                     {can.delete && <DeleteProject project={project} />}
                 </section>

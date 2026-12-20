@@ -6,7 +6,9 @@ use App\Concerns\ShowsProjectBoard;
 use App\Http\Requests\DestroyProjectRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
+use App\Models\Invitation;
 use App\Models\Project;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,12 +67,37 @@ class ProjectController extends Controller
     {
         Gate::authorize('view', $project);
 
+        $canManageMembers = $request->user()->can('manageMembers', $project);
+
         return Inertia::render('projects/settings', [
             'project' => $project->only(['id', 'name', 'key']),
             'owner' => $project->owner->only(['id', 'name']),
+            'members' => $project->members()
+                ->orderByRaw('users.id = ? desc', [$project->owner_id])
+                ->orderBy('name')
+                ->orderBy('users.id')
+                ->get()
+                ->map(fn (User $member): array => [
+                    ...$member->only(['id', 'name', 'email']),
+                    'is_owner' => $project->isOwnedBy($member),
+                ])
+                ->all(),
+            'invitations' => $project->invitations()
+                ->orderBy('email')
+                ->get()
+                ->map(fn (Invitation $invitation): array => [
+                    'id' => $invitation->id,
+                    'email' => $invitation->email,
+                    'expires_at' => $invitation->expires_at->toIso8601String(),
+                    'expires_on' => $invitation->expires_at->format('j M Y'),
+                    'is_expired' => $invitation->isExpired(),
+                    'url' => $canManageMembers ? $invitation->url() : null,
+                ])
+                ->all(),
             'can' => [
                 'update' => $request->user()->can('update', $project),
                 'delete' => $request->user()->can('delete', $project),
+                'manageMembers' => $canManageMembers,
             ],
         ]);
     }

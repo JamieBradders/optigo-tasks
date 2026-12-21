@@ -26,19 +26,19 @@ export function placeTask(
 }
 
 /**
- * Give a Task a new title wherever it sits on the board.
+ * Change some of a Task's card details wherever it sits on the board, such as its title or Assignees.
  */
-export function renameTask(
+export function changeTask(
     tasks: TasksByStatus,
     taskId: number,
-    title: string,
+    changes: Partial<Omit<BoardTask, 'id'>>,
 ): TasksByStatus {
     return Object.fromEntries(
         Object.entries(tasks).map(([column, columnTasks]) => [
             column,
             columnTasks.map((columnTask) =>
                 columnTask.id === taskId
-                    ? { ...columnTask, title }
+                    ? { ...columnTask, ...changes }
                     : columnTask,
             ),
         ]),

@@ -22,7 +22,8 @@ class UpdateTaskRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request. Each field is optional, so the dialog can save one change at a time.
+     * Get the validation rules that apply to the request. Each field is optional, so the dialog can save one change at a time. The
+     * Assignees are sent as the Task's whole new set, and only the Task's Project's Members may be among them.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -32,6 +33,24 @@ class UpdateTaskRequest extends FormRequest
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:65535', new DoesNotEmbedImages],
             'status' => ['sometimes', 'required', Rule::enum(Status::class)],
+            'assignee_ids' => ['sometimes', 'array'],
+            'assignee_ids.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('project_user', 'user_id')->where('project_id', $this->task()->project_id),
+            ],
+        ];
+    }
+
+    /**
+     * Get the custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'assignee_ids.*.exists' => __('Only members of this project can be assigned.'),
         ];
     }
 

@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
+import { TaskAssignees } from '@/components/task-assignees';
 import { TaskDescription } from '@/components/task-description';
 import type { TaskDescriptionEditorHandle } from '@/components/task-description';
 import {
@@ -31,7 +32,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { show } from '@/routes/projects';
-import { placeTask, renameTask } from '@/lib/board';
+import { changeTask, placeTask } from '@/lib/board';
 import type {
     ProjectMember,
     ProjectSummary,
@@ -147,7 +148,7 @@ function TaskDialogContent({
         form.optimistic<{ task: TaskDetail; tasks: TasksByStatus }>(
             (props) => ({
                 task: { ...props.task, title },
-                tasks: renameTask(props.tasks, task.id, title),
+                tasks: changeTask(props.tasks, task.id, { title }),
             }),
         ).patch(TaskController.update.url({ project, task }), {
             only: ['task', 'tasks'],
@@ -251,6 +252,20 @@ function TaskDialogContent({
                             task={task}
                         />
                     </dd>
+
+                    <dt className="text-muted-foreground">
+                        <Label htmlFor="task-assignees" className="font-normal">
+                            Assignees
+                        </Label>
+                    </dt>
+                    <dd className="min-w-0">
+                        <TaskAssignees
+                            id="task-assignees"
+                            project={project}
+                            members={members}
+                            task={task}
+                        />
+                    </dd>
                 </dl>
 
                 <TaskDescription
@@ -307,6 +322,7 @@ function TaskStatusSelect({
                             number: task.number,
                             identifier: task.identifier,
                             title: task.title,
+                            assignees: task.assignees,
                         },
                         status,
                         0,

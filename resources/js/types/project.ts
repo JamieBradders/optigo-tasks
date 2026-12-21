@@ -4,7 +4,7 @@ export type ProjectSummary = {
     key: string;
 };
 
-/** A Member of a Project, as the `@` menu offers them for Mentions. */
+/** A Member of a Project, as the `@` menu offers them for Mentions and the Assignee picker for assigning, or as a Task's Assignee. */
 export type ProjectMember = {
     id: number;
     name: string;
@@ -15,11 +15,13 @@ export type StatusOption = {
     label: string;
 };
 
+/** A Task as its card shows it. Its Assignees are sorted by name. */
 export type BoardTask = {
     id: number;
     number: number;
     identifier: string;
     title: string;
+    assignees: ProjectMember[];
 };
 
 /**

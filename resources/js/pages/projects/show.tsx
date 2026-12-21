@@ -17,6 +17,7 @@ import {
     KanbanOverlay,
 } from '@/components/reui/kanban';
 import type { KanbanCommitMeta } from '@/components/reui/kanban';
+import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -312,7 +313,7 @@ function StatusColumn({
                         <KanbanItem
                             key={task.id}
                             value={String(task.id)}
-                            aria-label={`${task.identifier}: ${task.title}`}
+                            aria-label={taskCardLabel(task)}
                             className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             asChild
                         >
@@ -337,6 +338,19 @@ function StatusColumn({
             </div>
         </KanbanColumn>
     );
+}
+
+/**
+ * Name a card for screen readers by its Task Identifier, title and Assignees, since its label replaces what the card shows.
+ */
+function taskCardLabel(task: BoardTask): string {
+    const label = `${task.identifier}: ${task.title}`;
+
+    if (task.assignees.length === 0) {
+        return label;
+    }
+
+    return `${label}, assigned to ${task.assignees.map((assignee) => assignee.name).join(', ')}`;
 }
 
 /**
@@ -375,6 +389,13 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
                 </Link>
             ) : (
                 <span className="text-sm break-words">{task.title}</span>
+            )}
+
+            {task.assignees.length > 0 && (
+                <AssigneeAvatars
+                    assignees={task.assignees}
+                    className="justify-end"
+                />
             )}
         </Card>
     );

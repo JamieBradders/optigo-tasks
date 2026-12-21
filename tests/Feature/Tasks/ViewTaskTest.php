@@ -35,6 +35,7 @@ test('a member opens a task over its project board', function () {
             'description' => "## Goal\n\nShip the **release notes**.",
             'status' => 'in_progress',
             'creator' => ['id' => $creator->id, 'name' => 'Ada Lovelace'],
+            'assignees' => [],
             'created_at_diff' => '3 hours ago',
         ])
     );

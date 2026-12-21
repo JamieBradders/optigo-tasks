@@ -10,7 +10,6 @@ import { BubbleMenu } from '@/components/block-editor';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import { isSuggestionMenuOpen } from '@/components/rich-text-editor';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -32,7 +31,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useInitials } from '@/hooks/use-initials';
+import { UserAvatar } from '@/components/user-avatar';
 import { projectImageUploader } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
@@ -183,18 +182,6 @@ function CommentItem({
                 />
             )}
         </li>
-    );
-}
-
-function UserAvatar({ name }: { name: string }) {
-    const getInitials = useInitials();
-
-    return (
-        <Avatar className="size-8">
-            <AvatarFallback className="text-xs font-medium">
-                {getInitials(name)}
-            </AvatarFallback>
-        </Avatar>
     );
 }
 

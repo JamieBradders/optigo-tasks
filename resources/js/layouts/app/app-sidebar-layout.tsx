@@ -8,6 +8,7 @@ export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
     headerLinks = [],
+    headerActions = [],
 }: AppLayoutProps) {
     return (
         <AppShell variant="sidebar">
@@ -16,6 +17,7 @@ export default function AppSidebarLayout({
                 <AppSidebarHeader
                     breadcrumbs={breadcrumbs}
                     headerLinks={headerLinks}
+                    headerActions={headerActions}
                 />
                 {children}
             </AppContent>

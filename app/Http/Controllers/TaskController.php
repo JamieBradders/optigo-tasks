@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,11 +21,17 @@ class TaskController extends Controller
     use ShowsProjectBoard;
 
     /**
-     * Add a Task to the top of its Status column, with the current user as its Creator.
+     * Add a Task to the top of its Status column, with the current user as its Creator, and with any Assignees and Categories it was
+     * given.
      */
     public function store(StoreTaskRequest $request, Project $project): RedirectResponse
     {
-        $project->addTask($request->validated(), $request->user());
+        DB::transaction(function () use ($request, $project): void {
+            $task = $project->addTask($request->safe()->only(['title', 'description', 'status']), $request->user());
+
+            $task->assignees()->attach($request->validated('assignee_ids', []));
+            $task->categories()->attach($request->validated('category_ids', []));
+        });
 
         return to_route('projects.show', $project);
     }

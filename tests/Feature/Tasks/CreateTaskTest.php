@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Status;
+use App\Models\Category;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -22,6 +23,37 @@ test('a member adds a task to a status column as its creator', function () {
         ->status->toBe(Status::InProgress)
         ->creator_id->toBe($user->id)
         ->identifier->toBe('OPT-1');
+});
+
+test('a member creates a task with every field filled in', function () {
+    $user = User::factory()->create();
+    $ada = User::factory()->create(['name' => 'Ada Lovelace']);
+    $grace = User::factory()->create(['name' => 'Grace Hopper']);
+    $project = Project::factory()->hasAttached([$user, $ada, $grace], [], 'members')->create(['key' => 'OPT']);
+    $bug = Category::factory()->for($project)->create(['name' => 'Bug']);
+    $frontend = Category::factory()->for($project)->create(['name' => 'Frontend']);
+    Task::factory()->for($project)->create(['status' => Status::Backlog, 'position' => -3]);
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.store', $project), [
+        'title' => 'Fix the login redirect',
+        'description' => "Users land on **the wrong page** after signing in.\n\n- Check the intended URL",
+        'status' => 'backlog',
+        'assignee_ids' => [$ada->id, $grace->id],
+        'category_ids' => [$bug->id, $frontend->id],
+    ]);
+
+    $response->assertRedirect(route('projects.show', $project));
+    $this->get(route('projects.show', $project))->assertInertia(fn (Assert $page) => $page
+        ->where('tasks.backlog.0.identifier', 'OPT-2')
+        ->where('tasks.backlog.0.title', 'Fix the login redirect')
+        ->where('tasks.backlog.0.assignees.0.name', 'Ada Lovelace')
+        ->where('tasks.backlog.0.assignees.1.name', 'Grace Hopper')
+        ->where('tasks.backlog.0.categories.0.name', 'Bug')
+        ->where('tasks.backlog.0.categories.1.name', 'Frontend')
+    );
+    expect(Task::query()->where('title', 'Fix the login redirect')->sole())
+        ->description->toBe("Users land on **the wrong page** after signing in.\n\n- Check the intended URL")
+        ->creator_id->toBe($user->id);
 });
 
 test('a new task goes to the top of its column', function () {
@@ -109,6 +141,53 @@ test('the status must be one of the board statuses', function () {
     ]);
 
     $response->assertInvalid(['status' => 'The selected status is invalid.']);
+    $this->assertDatabaseEmpty('tasks');
+});
+
+test('a description with an embedded data image is refused', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.store', $project), [
+        'title' => 'Write the release notes',
+        'description' => "Before\n\n![screenshot](data:image/png;base64,iVBORw0KGgo=)",
+        'status' => 'todo',
+    ]);
+
+    $response->assertInvalid(['description' => 'Images in the description must be uploaded, not embedded.']);
+    $this->assertDatabaseEmpty('tasks');
+});
+
+test('assigning someone who is not a member of the project is refused', function () {
+    $user = User::factory()->create();
+    $outsider = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    Project::factory()->hasAttached([$user, $outsider], [], 'members')->create();
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.store', $project), [
+        'title' => 'Write the release notes',
+        'status' => 'todo',
+        'assignee_ids' => [$user->id, $outsider->id],
+    ]);
+
+    $response->assertInvalid(['assignee_ids.1' => 'Only members of this project can be assigned.']);
+    $this->assertDatabaseEmpty('tasks');
+});
+
+test('applying another project\'s category is refused', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $otherProject = Project::factory()->hasAttached($user, [], 'members')->create();
+    $category = Category::factory()->for($project)->create();
+    $otherCategory = Category::factory()->for($otherProject)->create();
+
+    $response = $this->actingAs($user)->post(route('projects.tasks.store', $project), [
+        'title' => 'Write the release notes',
+        'status' => 'todo',
+        'category_ids' => [$category->id, $otherCategory->id],
+    ]);
+
+    $response->assertInvalid(['category_ids.1' => 'Only this project\'s categories can be applied.']);
     $this->assertDatabaseEmpty('tasks');
 });
 

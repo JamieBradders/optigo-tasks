@@ -35,6 +35,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { projectImageUploader } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
+import { modifierKeyLabel } from '@/lib/utils';
 import type {
     ProjectMember,
     ProjectSummary,
@@ -437,9 +438,7 @@ function CommentEditor({
             editor,
             selector: ({ editor: current }) => current?.isEmpty ?? true,
         }) ?? true;
-    const modifierKey = /Mac|iPhone|iPad/.test(navigator.userAgent)
-        ? '⌘'
-        : 'Ctrl';
+    const modifierKey = modifierKeyLabel();
 
     const handleEscape = (event: KeyboardEvent<HTMLDivElement>): void => {
         const isInBubbleMenu =

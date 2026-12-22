@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\TaskValidationRules;
 use App\Enums\Status;
 use App\Models\Project;
 use App\Models\Task;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Rule;
 
 class StoreTaskRequest extends FormRequest
 {
+    use TaskValidationRules;
+
     /**
      * Only the Project's Members may add Tasks to it.
      */
@@ -22,7 +25,8 @@ class StoreTaskRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Get the validation rules that apply to the request. The quick add sends only a title and a Status, while the Create Task dialog
+     * may also send a description, Assignees and Categories.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -30,8 +34,20 @@ class StoreTaskRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
+            'description' => ['sometimes', ...$this->taskDescriptionRules()],
             'status' => ['required', Rule::enum(Status::class)],
+            ...$this->taskAssigneeAndCategoryRules($this->project()),
         ];
+    }
+
+    /**
+     * Get the custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->taskAssigneeAndCategoryMessages();
     }
 
     /**

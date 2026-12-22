@@ -7,7 +7,7 @@ import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import {
-    isSuggestionMenuOpen,
+    closeEditorMenuOnEscape,
     RichTextEditor,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
@@ -124,11 +124,7 @@ function TaskDescriptionEditor({
         handleEscapeKeyDown: (event) => {
             event.preventDefault();
 
-            const isInBubbleMenu =
-                event.target instanceof Element &&
-                event.target.closest('.block-editor-bubble-menu') !== null;
-
-            if (!isSuggestionMenuOpen(editor) && !isInBubbleMenu) {
+            if (!closeEditorMenuOnEscape(editor, event)) {
                 onDone();
             }
         },

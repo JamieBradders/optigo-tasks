@@ -2,11 +2,11 @@ import { router, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
 import { TaskAssignees } from '@/components/task-assignees';
 import { TaskCategories } from '@/components/task-categories';
+import { TaskStatusSelect } from '@/components/task-status';
 import { TaskDescription } from '@/components/task-description';
 import type { TaskDescriptionEditorHandle } from '@/components/task-description';
 import {
@@ -25,15 +25,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { show } from '@/routes/projects';
-import { changeTask, placeTask } from '@/lib/board';
+import { changeTask } from '@/lib/board';
 import type {
     Category,
     ProjectMember,
@@ -214,7 +207,7 @@ function TaskDialogContent({
                 (event.currentTarget as HTMLElement).focus();
             }}
         >
-            <DialogHeader className="border-b px-10 py-4 pr-12 text-left">
+            <DialogHeader className="border-b px-4 py-4 pr-12 text-left">
                 <DialogTitle className="font-mono text-sm font-medium text-muted-foreground">
                     {task.identifier}
                 </DialogTitle>
@@ -254,6 +247,7 @@ function TaskDialogContent({
                     </dt>
                     <dd>
                         <TaskStatusSelect
+                            id="task-status"
                             project={project}
                             statuses={statuses}
                             task={task}
@@ -312,76 +306,10 @@ function TaskDialogContent({
                 />
             </div>
 
-            <DialogFooter className="flex-row border-t px-10 py-3 sm:justify-start">
+            <DialogFooter className="flex-row border-t px-4 py-3 sm:justify-start">
                 <DeleteTask project={project} task={task} />
             </DialogFooter>
         </DialogContent>
-    );
-}
-
-function TaskStatusSelect({
-    project,
-    statuses,
-    task,
-}: {
-    project: ProjectSummary;
-    statuses: StatusOption[];
-    task: TaskDetail;
-}) {
-    const changeStatus = (status: string): void => {
-        const reportFailedChange = (): false => {
-            toast.error('The status could not be changed. Please try again.');
-
-            return false;
-        };
-
-        router
-            .optimistic<{ task: TaskDetail; tasks: TasksByStatus }>(
-                (props) => ({
-                    task: { ...props.task, status },
-                    tasks: placeTask(
-                        props.tasks,
-                        {
-                            id: task.id,
-                            number: task.number,
-                            identifier: task.identifier,
-                            title: task.title,
-                            assignees: task.assignees,
-                            categories: task.categories,
-                        },
-                        status,
-                        0,
-                    ),
-                }),
-            )
-            .patch(
-                TaskController.update.url({ project, task }),
-                { status },
-                {
-                    only: ['task', 'tasks'],
-                    preserveScroll: true,
-                    preserveState: true,
-                    onError: reportFailedChange,
-                    onHttpException: reportFailedChange,
-                    onNetworkError: reportFailedChange,
-                },
-            );
-    };
-
-    return (
-        <Select value={task.status} onValueChange={changeStatus}>
-            <SelectTrigger id="task-status" className="w-40">
-                <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent>
-                {statuses.map((status) => (
-                    <SelectItem key={status.value} value={status.value}>
-                        {status.label}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
     );
 }
 

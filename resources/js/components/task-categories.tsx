@@ -32,23 +32,23 @@ function keepFocusInSearch(event: PointerEvent<HTMLDivElement>): void {
 
 /**
  * A picker for choosing Categories from a Project's Categories. It lists only the Categories it is given, filtered by what is typed, and
- * stays open while they are ticked and unticked, so several can be changed in a row. A typed name that matches no Category, ignoring
- * case, is offered as Create "x". The chosen Categories follow the given Categories' order.
+ * stays open while they are ticked and unticked, so several can be changed in a row. Given `onCreate`, a typed name that matches no
+ * Category, ignoring case, is offered as Create "x". The chosen Categories follow the given Categories' order.
  */
 export function CategoryPicker({
     id,
     categories,
     value,
-    isCreating,
+    isCreating = false,
     onChange,
     onCreate,
 }: {
     id: string;
     categories: Category[];
     value: Category[];
-    isCreating: boolean;
+    isCreating?: boolean;
     onChange: (categories: Category[]) => void;
-    onCreate: (name: string, onCreated: () => void) => void;
+    onCreate?: (name: string, onCreated: () => void) => void;
 }) {
     const [query, setQuery] = useState('');
 
@@ -58,11 +58,17 @@ export function CategoryPicker({
     const matchingCategories = categories.filter((category) =>
         category.name.toLowerCase().includes(lowercaseName),
     );
+    const canCreateCategories = onCreate !== undefined;
     const canCreate =
+        canCreateCategories &&
         name !== '' &&
         !categories.some(
             (category) => category.name.toLowerCase() === lowercaseName,
         );
+
+    const searchLabel = canCreateCategories
+        ? 'Find or create a category'
+        : 'Find a category';
 
     const changeCategory = (category: Category, isApplied: boolean): void => {
         onChange(
@@ -76,7 +82,7 @@ export function CategoryPicker({
 
     const create = (): void => {
         if (canCreate && !isCreating) {
-            onCreate(name, () => setQuery(''));
+            onCreate?.(name, () => setQuery(''));
         }
     };
 
@@ -142,8 +148,8 @@ export function CategoryPicker({
                     onChange={(event) => setQuery(event.target.value)}
                     onKeyDown={handleSearchKeyDown}
                     maxLength={50}
-                    placeholder="Find or create a category"
-                    aria-label="Find or create a category"
+                    placeholder={searchLabel}
+                    aria-label={searchLabel}
                     autoComplete="off"
                     className="mb-1 h-8"
                 />
@@ -183,9 +189,19 @@ export function CategoryPicker({
 
                 {categories.length === 0 && name === '' && (
                     <p className="px-2 py-1.5 text-sm text-muted-foreground">
-                        No categories yet. Type a name to create one.
+                        {canCreateCategories
+                            ? 'No categories yet. Type a name to create one.'
+                            : 'No categories yet.'}
                     </p>
                 )}
+
+                {matchingCategories.length === 0 &&
+                    !canCreate &&
+                    name !== '' && (
+                        <p className="px-2 py-1.5 text-sm text-muted-foreground">
+                            No matching categories.
+                        </p>
+                    )}
             </DropdownMenuContent>
         </DropdownMenu>
     );

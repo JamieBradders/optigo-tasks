@@ -4,10 +4,15 @@ import type { AppLayoutProps } from '@/types';
 export default function AppLayout({
     breadcrumbs = [],
     headerLinks = [],
+    headerActions = [],
     children,
 }: AppLayoutProps) {
     return (
-        <AppLayoutTemplate breadcrumbs={breadcrumbs} headerLinks={headerLinks}>
+        <AppLayoutTemplate
+            breadcrumbs={breadcrumbs}
+            headerLinks={headerLinks}
+            headerActions={headerActions}
+        >
             {children}
         </AppLayoutTemplate>
     );

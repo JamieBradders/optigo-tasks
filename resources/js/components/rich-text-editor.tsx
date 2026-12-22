@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { useEditor } from '@tiptap/react';
+import { exitSuggestion } from '@tiptap/suggestion';
 import {
     BlockEditor,
     SlashCommand,
@@ -10,7 +11,10 @@ import {
     slashCommandPluginKey,
 } from '@/components/block-editor/extensions';
 import { imagePlaceholderSlashCommandItem } from '@/components/extensions/image-placeholder';
-import { isMentionActive } from '@/components/extensions/mention';
+import {
+    isMentionActive,
+    mentionPluginKey,
+} from '@/components/extensions/mention';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
@@ -21,18 +25,20 @@ import '@/components/extensions/mention/style.css';
 /**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
  * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Typing `@` offers the given Members to
- * mention. Its Markdown is read back with `editor.getMarkdown()`.
+ * mention. Its Markdown is read back with `editor.getMarkdown()`. It takes focus, with the caret at the end, unless `autofocus` is false.
  */
 export function useRichTextEditor({
     markdown,
     placeholder,
     uploadImage,
     members,
+    autofocus = true,
 }: {
     markdown: string;
     placeholder?: string;
     uploadImage?: UploadImage;
     members?: ProjectMember[];
+    autofocus?: boolean;
 }): Editor | null {
     return useEditor({
         extensions: [
@@ -50,7 +56,7 @@ export function useRichTextEditor({
         ],
         content: markdown,
         contentType: 'markdown',
-        autofocus: 'end',
+        autofocus: autofocus ? 'end' : false,
     });
 }
 
@@ -64,6 +70,41 @@ export function isSuggestionMenuOpen(editor: Editor | null): boolean {
         (slashCommandPluginKey.getState(editor.state)?.active === true ||
             isMentionActive(editor.state))
     );
+}
+
+/**
+ * Give an Esc that a dialog caught to the editor's menus, and say whether it was theirs. An open `/` slash command menu or `@` Mention
+ * menu is closed here, because the dialog catches Esc before the editor and must prevent its default to stay open, which stops the editor
+ * seeing the key. An Esc in the bubble menu's link field is left to that field.
+ */
+export function closeEditorMenuOnEscape(
+    editor: Editor | null,
+    event: KeyboardEvent,
+): boolean {
+    if (
+        event.target instanceof Element &&
+        event.target.closest('.block-editor-bubble-menu') !== null
+    ) {
+        return true;
+    }
+
+    if (editor === null) {
+        return false;
+    }
+
+    if (slashCommandPluginKey.getState(editor.state)?.active === true) {
+        exitSuggestion(editor.view, slashCommandPluginKey);
+
+        return true;
+    }
+
+    if (isMentionActive(editor.state)) {
+        exitSuggestion(editor.view, mentionPluginKey);
+
+        return true;
+    }
+
+    return false;
 }
 
 /**

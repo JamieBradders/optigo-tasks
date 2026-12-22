@@ -649,11 +649,16 @@ function Kanban<T>({
         ],
     );
 
+    // dnd-kit otherwise numbers its ids from a counter that keeps counting across requests on the SSR server, so they would not match
+    // the browser's on hydration.
+    const dndContextId = React.useId();
+
     const Comp = asChild ? Slot : 'div';
 
     return (
         <KanbanContext.Provider value={contextValue}>
             <DndContext
+                id={dndContextId}
                 sensors={sensors}
                 modifiers={modifiers}
                 accessibility={accessibility}

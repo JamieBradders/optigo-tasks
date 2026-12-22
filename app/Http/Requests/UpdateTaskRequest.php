@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\TaskValidationRules;
 use App\Enums\Status;
 use App\Models\Task;
-use App\Rules\DoesNotEmbedImages;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateTaskRequest extends FormRequest
 {
+    use TaskValidationRules;
+
     /**
      * Only the Project's Members may change its Tasks.
      */
@@ -32,20 +34,9 @@ class UpdateTaskRequest extends FormRequest
     {
         return [
             'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['sometimes', 'nullable', 'string', 'max:65535', new DoesNotEmbedImages],
+            'description' => ['sometimes', ...$this->taskDescriptionRules()],
             'status' => ['sometimes', 'required', Rule::enum(Status::class)],
-            'assignee_ids' => ['sometimes', 'array'],
-            'assignee_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('project_user', 'user_id')->where('project_id', $this->task()->project_id),
-            ],
-            'category_ids' => ['sometimes', 'array'],
-            'category_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('categories', 'id')->where('project_id', $this->task()->project_id),
-            ],
+            ...$this->taskAssigneeAndCategoryRules($this->task()->project),
         ];
     }
 
@@ -56,10 +47,7 @@ class UpdateTaskRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'assignee_ids.*.exists' => __('Only members of this project can be assigned.'),
-            'category_ids.*.exists' => __('Only this project\'s categories can be applied.'),
-        ];
+        return $this->taskAssigneeAndCategoryMessages();
     }
 
     /**

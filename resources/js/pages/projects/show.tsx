@@ -18,6 +18,11 @@ import {
 } from '@/components/reui/kanban';
 import type { KanbanCommitMeta } from '@/components/reui/kanban';
 import { CategoryChips } from '@/components/category-chip';
+import {
+    CREATE_TASK_SHORTCUT_KEY,
+    CreateTaskDialog,
+    isCreateTaskShortcut,
+} from '@/components/create-task-dialog';
 import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
 import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog } from '@/components/task-dialog';
@@ -60,6 +65,14 @@ export default function ShowProject({
     task?: TaskDetail;
     comments?: TaskComment[];
 }) {
+    const [isCreatingTask, setIsCreatingTask] = useState(false);
+    // Layout props are compared by value on every render, so the header's button needs the same function each time; a new one would
+    // re-render the layout, and with it this page, without end. It is held in state because the React Compiler drops useCallback and
+    // does not memoize a value handed to setLayoutProps, while state keeps one function for the page's lifetime.
+    const [openCreateTaskDialog] = useState(
+        () => (): void => setIsCreatingTask(true),
+    );
+
     setLayoutProps({
         breadcrumbs: [
             {
@@ -74,9 +87,34 @@ export default function ShowProject({
                 icon: Tag,
             },
         ],
+        headerActions: [
+            {
+                title: 'New task',
+                icon: Plus,
+                shortcut: CREATE_TASK_SHORTCUT_KEY.toUpperCase(),
+                onClick: openCreateTaskDialog,
+            },
+        ],
     });
 
     const [addingToStatus, setAddingToStatus] = useState<string | null>(null);
+
+    useEffect(() => {
+        const openCreateTaskOnShortcut = (
+            event: globalThis.KeyboardEvent,
+        ): void => {
+            if (isCreateTaskShortcut(event)) {
+                // Stops the C being typed into the dialog's title as it takes focus.
+                event.preventDefault();
+                setIsCreatingTask(true);
+            }
+        };
+
+        window.addEventListener('keydown', openCreateTaskOnShortcut);
+
+        return () =>
+            window.removeEventListener('keydown', openCreateTaskOnShortcut);
+    }, []);
 
     // The board as dragged, shown until the page's tasks prop next changes. Inertia applies an optimistic update a tick after
     // the request starts, so holding the dropped board until then stops the card bouncing back to where it came from.
@@ -198,6 +236,15 @@ export default function ShowProject({
                 statuses={statuses}
                 task={task}
                 comments={comments}
+            />
+
+            <CreateTaskDialog
+                project={project}
+                members={members}
+                categories={categories}
+                statuses={statuses}
+                open={isCreatingTask}
+                onOpenChange={setIsCreatingTask}
             />
         </>
     );

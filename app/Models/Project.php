@@ -188,6 +188,19 @@ class Project extends Model
     }
 
     /**
+     * Remove the Member from the Project and unassign them from every one of its Tasks. Their Comments, and the Tasks they created, stay
+     * attributed to them.
+     */
+    public function removeMember(User $member): void
+    {
+        DB::transaction(function () use ($member): void {
+            $this->members()->detach($member);
+
+            $member->assignedTasks()->detach($this->tasks()->pluck('id'));
+        });
+    }
+
+    /**
      * Get the directory on the private disk that holds the images uploaded to the Project's rich text. It is named after the Project's id,
      * not its Key, so image URLs stored in Markdown keep working when the Key changes.
      */

@@ -83,6 +83,16 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Get the Tasks the user is an Assignee of, across every Project.
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function assignedTasks(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class)->withTimestamps();
+    }
+
+    /**
      * Get the Project whose board the user visited last.
      *
      * @return BelongsTo<Project, $this>

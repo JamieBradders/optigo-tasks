@@ -102,6 +102,7 @@ class ProjectController extends Controller
                 'update' => $request->user()->can('update', $project),
                 'delete' => $request->user()->can('delete', $project),
                 'manageMembers' => $canManageMembers,
+                'leave' => $request->user()->can('leave', $project),
             ],
         ]);
     }

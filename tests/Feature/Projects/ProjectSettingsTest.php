@@ -38,7 +38,7 @@ test('the owner sees the settings with every owner action available', function (
         ->component('projects/settings')
         ->where('project', ['id' => $project->id, 'name' => 'Optigo', 'key' => 'OPT'])
         ->where('owner', ['id' => $owner->id, 'name' => 'Ada'])
-        ->where('can', ['update' => true, 'delete' => true, 'manageMembers' => true])
+        ->where('can', ['update' => true, 'delete' => true, 'manageMembers' => true, 'leave' => false])
     );
 });
 
@@ -51,7 +51,7 @@ test('other members see the settings without the owner actions', function () {
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
         ->component('projects/settings')
-        ->where('can', ['update' => false, 'delete' => false, 'manageMembers' => false])
+        ->where('can', ['update' => false, 'delete' => false, 'manageMembers' => false, 'leave' => true])
     );
 });
 

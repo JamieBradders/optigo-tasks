@@ -3,10 +3,20 @@ import { Check, Copy } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import InvitationController from '@/actions/App/Http/Controllers/InvitationController';
+import ProjectMemberController from '@/actions/App/Http/Controllers/ProjectMemberController';
+import ProjectOwnerController from '@/actions/App/Http/Controllers/ProjectOwnerController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useClipboard } from '@/hooks/use-clipboard';
@@ -36,7 +46,7 @@ export default function ProjectMembers({
                 title="Members"
                 description={
                     canManageMembers
-                        ? 'Invite people by email. Invitations expire after 7 days.'
+                        ? 'Invite people by email. Invitations expire after 7 days. To leave the project, first make another member its owner.'
                         : 'The people who work on this project'
                 }
             />
@@ -63,6 +73,10 @@ export default function ProjectMembers({
                         {member.is_owner && (
                             <Badge variant="secondary">Owner</Badge>
                         )}
+
+                        {canManageMembers && !member.is_owner && (
+                            <MemberActions project={project} member={member} />
+                        )}
                     </li>
                 ))}
             </ul>
@@ -83,6 +97,127 @@ export default function ProjectMembers({
                     </ul>
                 </div>
             )}
+        </div>
+    );
+}
+
+function MemberActions({
+    project,
+    member,
+}: {
+    project: ProjectSummary;
+    member: ProjectMemberListing;
+}) {
+    const [confirming, setConfirming] = useState<'transfer' | 'remove' | null>(
+        null,
+    );
+    const transferForm = useForm({ owner_id: member.id });
+    const [isRemoving, setIsRemoving] = useState(false);
+
+    const close = (): void => {
+        setConfirming(null);
+        transferForm.clearErrors();
+    };
+
+    const transferOwnership = (): void => {
+        transferForm.put(ProjectOwnerController.update.url(project), {
+            preserveScroll: true,
+            onSuccess: close,
+        });
+    };
+
+    const remove = (): void => {
+        router.delete(ProjectMemberController.destroy.url([project, member]), {
+            preserveScroll: true,
+            onStart: () => setIsRemoving(true),
+            onFinish: () => setIsRemoving(false),
+            onSuccess: close,
+        });
+    };
+
+    return (
+        <div className="flex shrink-0 gap-2">
+            <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setConfirming('transfer')}
+                data-test="transfer-ownership-button"
+            >
+                Make owner
+            </Button>
+
+            <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirming('remove')}
+                data-test="remove-member-button"
+            >
+                Remove
+            </Button>
+
+            <Dialog
+                open={confirming !== null}
+                onOpenChange={(open) => !open && close()}
+            >
+                <DialogContent>
+                    {confirming === 'transfer' ? (
+                        <>
+                            <DialogTitle>
+                                Make {member.name} the owner of {project.name}?
+                            </DialogTitle>
+                            <DialogDescription>
+                                They take over straight away: only they will be
+                                able to manage members, change the project's
+                                settings or delete it. You stay a member.
+                            </DialogDescription>
+
+                            <InputError
+                                message={transferForm.errors.owner_id}
+                            />
+
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button variant="secondary">Cancel</Button>
+                                </DialogClose>
+
+                                <Button
+                                    onClick={transferOwnership}
+                                    disabled={transferForm.processing}
+                                    data-test="confirm-transfer-ownership-button"
+                                >
+                                    Make owner
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    ) : (
+                        <>
+                            <DialogTitle>
+                                Remove {member.name} from {project.name}?
+                            </DialogTitle>
+                            <DialogDescription>
+                                They lose access to the project and are
+                                unassigned from its tasks. Their comments, and
+                                the tasks they created, keep their name.
+                            </DialogDescription>
+
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button variant="secondary">Cancel</Button>
+                                </DialogClose>
+
+                                <Button
+                                    variant="destructive"
+                                    onClick={remove}
+                                    disabled={isRemoving}
+                                    data-test="confirm-remove-member-button"
+                                >
+                                    Remove
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

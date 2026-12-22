@@ -2,6 +2,7 @@ import { Form, Head, setLayoutProps, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
+import ProjectMembershipController from '@/actions/App/Http/Controllers/ProjectMembershipController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import ProjectCategories from '@/components/project-categories';
@@ -37,7 +38,12 @@ type ProjectSettingsProps = {
     categories: Category[];
     categoryColors: CategoryColorOption[];
     nextCategoryColor: CategoryColor;
-    can: { update: boolean; delete: boolean; manageMembers: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        manageMembers: boolean;
+        leave: boolean;
+    };
 };
 
 export default function ProjectSettings({
@@ -90,6 +96,8 @@ export default function ProjectSettings({
                         colors={categoryColors}
                         nextColor={nextCategoryColor}
                     />
+
+                    {can.leave && <LeaveProject project={project} />}
 
                     {can.delete && <DeleteProject project={project} />}
                 </section>
@@ -250,6 +258,58 @@ function GeneralSettingsSummary({
                 <dt className="text-muted-foreground">Owner</dt>
                 <dd>{owner.name}</dd>
             </dl>
+        </div>
+    );
+}
+
+function LeaveProject({ project }: { project: ProjectSummary }) {
+    return (
+        <div className="space-y-6">
+            <Heading
+                variant="small"
+                title="Leave project"
+                description="Stop being a member of this project"
+            />
+
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" data-test="leave-project-button">
+                        Leave project
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogTitle>Leave {project.name}?</DialogTitle>
+                    <DialogDescription>
+                        You lose access to the project and are unassigned from
+                        its tasks. Your comments, and the tasks you created,
+                        keep your name. To come back, ask the owner to invite
+                        you again.
+                    </DialogDescription>
+
+                    <Form
+                        {...ProjectMembershipController.destroy.form(project)}
+                    >
+                        {({ processing }) => (
+                            <DialogFooter className="gap-2">
+                                <DialogClose asChild>
+                                    <Button type="button" variant="secondary">
+                                        Cancel
+                                    </Button>
+                                </DialogClose>
+
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    disabled={processing}
+                                    data-test="confirm-leave-project-button"
+                                >
+                                    Leave project
+                                </Button>
+                            </DialogFooter>
+                        )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

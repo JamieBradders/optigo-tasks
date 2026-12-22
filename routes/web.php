@@ -8,6 +8,9 @@ use App\Http\Controllers\ImageController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectMemberController;
+use App\Http\Controllers\ProjectMembershipController;
+use App\Http\Controllers\ProjectOwnerController;
 use App\Http\Controllers\TaskCategoryController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskPositionController;
@@ -41,6 +44,11 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('projects/{project:key}/invitations/{invitation}', [InvitationController::class, 'destroy'])
         ->scopeBindings()
         ->name('projects.invitations.destroy');
+    Route::delete('projects/{project:key}/members/{member}', [ProjectMemberController::class, 'destroy'])
+        ->scopeBindings()
+        ->name('projects.members.destroy');
+    Route::put('projects/{project:key}/owner', [ProjectOwnerController::class, 'update'])->name('projects.owner.update');
+    Route::delete('projects/{project:key}/membership', [ProjectMembershipController::class, 'destroy'])->name('projects.membership.destroy');
     Route::post('projects/{project:key}/categories', [CategoryController::class, 'store'])->name('projects.categories.store');
     Route::patch('projects/{project:key}/categories/{category}', [CategoryController::class, 'update'])
         ->scopeBindings()

@@ -42,6 +42,7 @@ class TaskController extends Controller
                 'status' => $task->status->value,
                 'creator' => $task->creator?->only(['id', 'name']),
                 'assignees' => $this->assigneesOf($task),
+                'categories' => $this->categoriesOf($task),
                 'created_at_diff' => $task->created_at->diffForHumans(),
             ],
             'comments' => function () use ($request, $project, $task): array {
@@ -70,8 +71,8 @@ class TaskController extends Controller
     }
 
     /**
-     * Change the Task's title, Markdown description, Status or Assignees. A Task given a new Status goes to the top of that column, and
-     * given Assignees replace the ones it had.
+     * Change the Task's title, Markdown description, Status, Assignees or Categories. A Task given a new Status goes to the top of that
+     * column, and given Assignees or Categories replace the ones it had.
      */
     public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
@@ -79,6 +80,10 @@ class TaskController extends Controller
 
         if ($request->has('assignee_ids')) {
             $task->assignees()->sync($request->validated('assignee_ids'));
+        }
+
+        if ($request->has('category_ids')) {
+            $task->categories()->sync($request->validated('category_ids'));
         }
 
         $status = $request->enum('status', Status::class);

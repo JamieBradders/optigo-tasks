@@ -15,13 +15,40 @@ export type StatusOption = {
     label: string;
 };
 
-/** A Task as its card shows it. Its Assignees are sorted by name. */
+/** A colour from the fixed palette Categories are coloured from, as the server names it. */
+export type CategoryColor =
+    | 'red'
+    | 'orange'
+    | 'amber'
+    | 'green'
+    | 'teal'
+    | 'sky'
+    | 'blue'
+    | 'violet'
+    | 'pink'
+    | 'gray';
+
+/** A palette colour as the Project's settings offer it, in palette order. */
+export type CategoryColorOption = {
+    value: CategoryColor;
+    label: string;
+};
+
+/** A Category of a Project, as its chip shows it, the Category picker offers it, and the Project's settings list it. */
+export type Category = {
+    id: number;
+    name: string;
+    color: CategoryColor;
+};
+
+/** A Task as its card shows it. Its Assignees and Categories are each sorted by name. */
 export type BoardTask = {
     id: number;
     number: number;
     identifier: string;
     title: string;
     assignees: ProjectMember[];
+    categories: Category[];
 };
 
 /**

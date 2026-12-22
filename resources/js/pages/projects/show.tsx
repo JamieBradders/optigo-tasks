@@ -1,5 +1,5 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, Tag } from 'lucide-react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -17,6 +17,8 @@ import {
     KanbanOverlay,
 } from '@/components/reui/kanban';
 import type { KanbanCommitMeta } from '@/components/reui/kanban';
+import { CategoryChips } from '@/components/category-chip';
+import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
 import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
@@ -25,9 +27,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { placeTask } from '@/lib/board';
-import { show } from '@/routes/projects';
+import { edit, show } from '@/routes/projects';
 import type {
     BoardTask,
+    Category,
     ProjectMember,
     ProjectSummary,
     StatusOption,
@@ -43,6 +46,7 @@ export default function ShowProject({
     showAllDone,
     doneWindowDays,
     members,
+    categories,
     task,
     comments,
 }: {
@@ -52,6 +56,7 @@ export default function ShowProject({
     showAllDone: boolean;
     doneWindowDays: number;
     members: ProjectMember[];
+    categories: Category[];
     task?: TaskDetail;
     comments?: TaskComment[];
 }) {
@@ -60,6 +65,13 @@ export default function ShowProject({
             {
                 title: project.name,
                 href: show(project),
+            },
+        ],
+        headerLinks: [
+            {
+                title: 'Categories',
+                href: `${edit.url(project)}#${CATEGORIES_SECTION_ID}`,
+                icon: Tag,
             },
         ],
     });
@@ -182,6 +194,7 @@ export default function ShowProject({
             <TaskDialog
                 project={project}
                 members={members}
+                categories={categories}
                 statuses={statuses}
                 task={task}
                 comments={comments}
@@ -341,16 +354,20 @@ function StatusColumn({
 }
 
 /**
- * Name a card for screen readers by its Task Identifier, title and Assignees, since its label replaces what the card shows.
+ * Name a card for screen readers by its Task Identifier, title, Categories and Assignees, since its label replaces what the card shows.
  */
 function taskCardLabel(task: BoardTask): string {
-    const label = `${task.identifier}: ${task.title}`;
+    let label = `${task.identifier}: ${task.title}`;
 
-    if (task.assignees.length === 0) {
-        return label;
+    if (task.categories.length > 0) {
+        label += `, categories ${task.categories.map((category) => category.name).join(', ')}`;
     }
 
-    return `${label}, assigned to ${task.assignees.map((assignee) => assignee.name).join(', ')}`;
+    if (task.assignees.length > 0) {
+        label += `, assigned to ${task.assignees.map((assignee) => assignee.name).join(', ')}`;
+    }
+
+    return label;
 }
 
 /**
@@ -389,6 +406,10 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
                 </Link>
             ) : (
                 <span className="text-sm break-words">{task.title}</span>
+            )}
+
+            {task.categories.length > 0 && (
+                <CategoryChips categories={task.categories} className="mt-1" />
             )}
 
             {task.assignees.length > 0 && (

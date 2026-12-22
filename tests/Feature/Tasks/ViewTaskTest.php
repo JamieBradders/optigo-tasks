@@ -36,6 +36,7 @@ test('a member opens a task over its project board', function () {
             'status' => 'in_progress',
             'creator' => ['id' => $creator->id, 'name' => 'Ada Lovelace'],
             'assignees' => [],
+            'categories' => [],
             'created_at_diff' => '3 hours ago',
         ])
     );

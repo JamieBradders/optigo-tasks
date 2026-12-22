@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\CategoryColor;
+use App\Models\Category;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\User;
@@ -101,6 +103,26 @@ test('other members see the invitations without their links', function () {
         ->has('invitations', 1)
         ->where('invitations.0.email', 'grace@example.com')
         ->where('invitations.0.url', null)
+    );
+});
+
+test('the settings list the project\'s categories by name and the palette to colour them from', function () {
+    $member = User::factory()->create();
+    $project = Project::factory()->hasAttached($member, [], 'members')->create();
+    $urgent = Category::factory()->for($project)->create(['name' => 'Urgent', 'color' => CategoryColor::Red]);
+    $bug = Category::factory()->for($project)->create(['name' => 'Bug', 'color' => CategoryColor::Amber]);
+    Category::factory()->create(['name' => 'Elsewhere']);
+
+    $response = $this->actingAs($member)->get(route('projects.edit', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page
+        ->where('categories', [
+            ['id' => $bug->id, 'name' => 'Bug', 'color' => 'amber'],
+            ['id' => $urgent->id, 'name' => 'Urgent', 'color' => 'red'],
+        ])
+        ->has('categoryColors', 10)
+        ->where('categoryColors.0', ['value' => 'red', 'label' => 'Red'])
+        ->where('nextCategoryColor', 'green')
     );
 });
 

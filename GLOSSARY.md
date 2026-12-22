@@ -53,7 +53,7 @@ A **Member** responsible for a **Task**. A Task may have none or several.
 _Avoid_: Owner (reserved for **Projects**), responsible
 
 **Category**:
-A named, coloured tag defined within a **Project** and attached to any number of its **Tasks**.
+A named, coloured marker defined within a **Project**, which **Members** attach to any number of its **Tasks** to group them.
 _Avoid_: Label, tag
 
 **Comment**:

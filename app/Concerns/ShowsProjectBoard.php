@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Enums\Status;
+use App\Models\Category;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -34,6 +35,7 @@ trait ShowsProjectBoard
             'showAllDone' => $showAllDone,
             'doneWindowDays' => Task::DONE_WINDOW_DAYS,
             'members' => fn (): array => $this->mentionableMembers($project),
+            'categories' => fn (): array => $this->projectCategories($project),
             ...$props,
         ]);
     }
@@ -53,15 +55,46 @@ trait ShowsProjectBoard
     }
 
     /**
+     * Get the Project's Categories by name, for its settings and the detail dialog's Category picker. Only this Project's Categories
+     * are offered.
+     *
+     * @return array<int, array{id: int, name: string, color: string}>
+     */
+    private function projectCategories(Project $project): array
+    {
+        return $project->categories()
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Category $category): array => $this->categoryChip($category))
+            ->all();
+    }
+
+    /**
+     * Get a Category as a chip shows it.
+     *
+     * @return array{id: int, name: string, color: string}
+     */
+    private function categoryChip(Category $category): array
+    {
+        return [
+            ...$category->only(['id', 'name']),
+            'color' => $category->color->value,
+        ];
+    }
+
+    /**
      * Get the Project's Tasks as board cards, keyed by Status in board order, with each column in its saved order. Done holds only the
      * Tasks completed within the Done window unless the user has chosen to show all of them.
      *
-     * @return array<string, array<int, array{id: int, number: int, identifier: string, title: string, assignees: array<int, array{id: int, name: string}>}>>
+     * @return array<string, array<int, array{id: int, number: int, identifier: string, title: string, assignees: array<int, array{id: int, name: string}>, categories: array<int, array{id: int, name: string, color: string}>}>>
      */
     private function boardColumns(Project $project, bool $showAllDone): array
     {
         $tasksByStatus = $project->tasks()
-            ->with(['assignees' => fn (BelongsToMany $query): BelongsToMany => $query->select(['users.id', 'users.name'])])
+            ->with([
+                'assignees' => fn (BelongsToMany $query): BelongsToMany => $query->select(['users.id', 'users.name']),
+                'categories',
+            ])
             ->unless($showAllDone, fn (Builder $query): Builder => $query->shownOnBoard())
             ->orderBy('position')
             ->orderByDesc('id')
@@ -74,6 +107,7 @@ trait ShowsProjectBoard
                     ->map(fn (Task $task): array => [
                         ...$task->only(['id', 'number', 'identifier', 'title']),
                         'assignees' => $this->assigneesOf($task),
+                        'categories' => $this->categoriesOf($task),
                     ])
                     ->values()
                     ->all(),
@@ -90,6 +124,18 @@ trait ShowsProjectBoard
     {
         return $task->assignees
             ->map(fn (User $assignee): array => $assignee->only(['id', 'name']))
+            ->all();
+    }
+
+    /**
+     * Get the Task's Categories by name, for its card's chips and the detail dialog's Category picker.
+     *
+     * @return array<int, array{id: int, name: string, color: string}>
+     */
+    private function categoriesOf(Task $task): array
+    {
+        return $task->categories
+            ->map(fn (Category $category): array => $this->categoryChip($category))
             ->all();
     }
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ProjectCategories from '@/components/project-categories';
 import ProjectMembers from '@/components/project-members';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,9 @@ import { Label } from '@/components/ui/label';
 import { normalizeProjectKeyInput } from '@/lib/project-key';
 import { edit, show } from '@/routes/projects';
 import type {
+    Category,
+    CategoryColor,
+    CategoryColorOption,
     PendingInvitation,
     ProjectMemberListing,
     ProjectSummary,
@@ -30,6 +34,9 @@ type ProjectSettingsProps = {
     owner: { id: number; name: string };
     members: ProjectMemberListing[];
     invitations: PendingInvitation[];
+    categories: Category[];
+    categoryColors: CategoryColorOption[];
+    nextCategoryColor: CategoryColor;
     can: { update: boolean; delete: boolean; manageMembers: boolean };
 };
 
@@ -38,6 +45,9 @@ export default function ProjectSettings({
     owner,
     members,
     invitations,
+    categories,
+    categoryColors,
+    nextCategoryColor,
     can,
 }: ProjectSettingsProps) {
     setLayoutProps({
@@ -72,6 +82,13 @@ export default function ProjectSettings({
                         members={members}
                         invitations={invitations}
                         canManageMembers={can.manageMembers}
+                    />
+
+                    <ProjectCategories
+                        project={project}
+                        categories={categories}
+                        colors={categoryColors}
+                        nextColor={nextCategoryColor}
                     />
 
                     {can.delete && <DeleteProject project={project} />}

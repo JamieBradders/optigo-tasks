@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import InputError from '@/components/input-error';
 import { TaskAssignees } from '@/components/task-assignees';
+import { TaskCategories } from '@/components/task-categories';
 import { TaskDescription } from '@/components/task-description';
 import type { TaskDescriptionEditorHandle } from '@/components/task-description';
 import {
@@ -34,6 +35,7 @@ import {
 import { show } from '@/routes/projects';
 import { changeTask, placeTask } from '@/lib/board';
 import type {
+    Category,
     ProjectMember,
     ProjectSummary,
     StatusOption,
@@ -48,12 +50,14 @@ import type {
 export function TaskDialog({
     project,
     members,
+    categories,
     statuses,
     task,
     comments,
 }: {
     project: ProjectSummary;
     members: ProjectMember[];
+    categories: Category[];
     statuses: StatusOption[];
     task: TaskDetail | undefined;
     comments: TaskComment[] | undefined;
@@ -102,6 +106,7 @@ export function TaskDialog({
                     key={shownTask.id}
                     project={project}
                     members={members}
+                    categories={categories}
                     statuses={statuses}
                     task={shownTask}
                     comments={shownComments ?? []}
@@ -121,6 +126,7 @@ export function TaskDialog({
 function TaskDialogContent({
     project,
     members,
+    categories,
     statuses,
     task,
     comments,
@@ -128,6 +134,7 @@ function TaskDialogContent({
 }: {
     project: ProjectSummary;
     members: ProjectMember[];
+    categories: Category[];
     statuses: StatusOption[];
     task: TaskDetail;
     comments: TaskComment[];
@@ -266,6 +273,23 @@ function TaskDialogContent({
                             task={task}
                         />
                     </dd>
+
+                    <dt className="text-muted-foreground">
+                        <Label
+                            htmlFor="task-categories"
+                            className="font-normal"
+                        >
+                            Categories
+                        </Label>
+                    </dt>
+                    <dd className="min-w-0">
+                        <TaskCategories
+                            id="task-categories"
+                            project={project}
+                            categories={categories}
+                            task={task}
+                        />
+                    </dd>
                 </dl>
 
                 <TaskDescription
@@ -323,6 +347,7 @@ function TaskStatusSelect({
                             identifier: task.identifier,
                             title: task.title,
                             assignees: task.assignees,
+                            categories: task.categories,
                         },
                         status,
                         0,

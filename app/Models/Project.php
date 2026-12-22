@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CategoryColor;
 use App\Enums\Status;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -66,6 +67,27 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class)->chaperone();
+    }
+
+    /**
+     * Get the Project's Categories.
+     *
+     * @return HasMany<Category, $this>
+     */
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class)->chaperone();
+    }
+
+    /**
+     * Get the colour a Category created without one is given: the one after the most recently created Category's colour in the
+     * palette, so Categories created in a row get different colours. The Project's first Category gets the palette's first colour.
+     */
+    public function nextCategoryColor(): CategoryColor
+    {
+        $latestColor = $this->categories()->latest('id')->first()?->color;
+
+        return $latestColor?->next() ?? CategoryColor::cases()[0];
     }
 
     /**

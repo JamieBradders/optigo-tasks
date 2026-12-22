@@ -116,6 +116,16 @@ class Task extends Model
     }
 
     /**
+     * Get the Task's Categories, by name.
+     *
+     * @return BelongsToMany<Category, $this>
+     */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class)->withTimestamps()->orderBy('categories.name');
+    }
+
+    /**
      * Get the Comments on the Task.
      *
      * @return HasMany<Comment, $this>

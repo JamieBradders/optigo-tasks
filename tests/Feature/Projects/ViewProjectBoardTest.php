@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\CategoryColor;
 use App\Enums\Status;
+use App\Models\Category;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -47,12 +49,12 @@ test('the board shows each status column\'s tasks in their saved order', functio
     $response->assertInertia(fn (Assert $page) => $page
         ->where('tasks.backlog', [])
         ->where('tasks.todo', [
-            ['id' => $venue->id, 'number' => 3, 'identifier' => 'OPT-3', 'title' => 'Book the venue', 'assignees' => []],
-            ['id' => $badges->id, 'number' => 4, 'identifier' => 'OPT-4', 'title' => 'Order the badges', 'assignees' => []],
-            ['id' => $roadmap->id, 'number' => 1, 'identifier' => 'OPT-1', 'title' => 'Draft the roadmap', 'assignees' => []],
+            ['id' => $venue->id, 'number' => 3, 'identifier' => 'OPT-3', 'title' => 'Book the venue', 'assignees' => [], 'categories' => []],
+            ['id' => $badges->id, 'number' => 4, 'identifier' => 'OPT-4', 'title' => 'Order the badges', 'assignees' => [], 'categories' => []],
+            ['id' => $roadmap->id, 'number' => 1, 'identifier' => 'OPT-1', 'title' => 'Draft the roadmap', 'assignees' => [], 'categories' => []],
         ])
         ->where('tasks.in_progress', [
-            ['id' => $loginBug->id, 'number' => 2, 'identifier' => 'OPT-2', 'title' => 'Fix the login bug', 'assignees' => []],
+            ['id' => $loginBug->id, 'number' => 2, 'identifier' => 'OPT-2', 'title' => 'Fix the login bug', 'assignees' => [], 'categories' => []],
         ])
         ->where('tasks.done', [])
     );
@@ -70,6 +72,36 @@ test('the board offers its project\'s members, by name, to mention', function ()
     $response->assertInertia(fn (Assert $page) => $page->where('members', [
         ['id' => $teammate->id, 'name' => 'Ada Lovelace'],
         ['id' => $user->id, 'name' => 'Grace Hopper'],
+    ]));
+});
+
+test('cards show their task\'s categories by name, in their colours', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $urgent = Category::factory()->for($project)->create(['name' => 'Urgent', 'color' => CategoryColor::Red]);
+    $bug = Category::factory()->for($project)->create(['name' => 'Bug', 'color' => CategoryColor::Amber]);
+    Task::factory()->for($project)->hasAttached([$urgent, $bug], [], 'categories')->create(['status' => Status::Todo]);
+
+    $response = $this->actingAs($user)->get(route('projects.show', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page->where('tasks.todo.0.categories', [
+        ['id' => $bug->id, 'name' => 'Bug', 'color' => 'amber'],
+        ['id' => $urgent->id, 'name' => 'Urgent', 'color' => 'red'],
+    ]));
+});
+
+test('the board offers only its project\'s categories, by name, to apply', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $urgent = Category::factory()->for($project)->create(['name' => 'Urgent', 'color' => CategoryColor::Red]);
+    $bug = Category::factory()->for($project)->create(['name' => 'Bug', 'color' => CategoryColor::Amber]);
+    Category::factory()->create(['name' => 'Elsewhere']);
+
+    $response = $this->actingAs($user)->get(route('projects.show', $project));
+
+    $response->assertInertia(fn (Assert $page) => $page->where('categories', [
+        ['id' => $bug->id, 'name' => 'Bug', 'color' => 'amber'],
+        ['id' => $urgent->id, 'name' => 'Urgent', 'color' => 'red'],
     ]));
 });
 

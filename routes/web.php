@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DoneColumnController;
 use App\Http\Controllers\HomeController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\ImageController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\TaskCategoryController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskPositionController;
 use Illuminate\Support\Facades\Route;
@@ -39,12 +41,20 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('projects/{project:key}/invitations/{invitation}', [InvitationController::class, 'destroy'])
         ->scopeBindings()
         ->name('projects.invitations.destroy');
+    Route::post('projects/{project:key}/categories', [CategoryController::class, 'store'])->name('projects.categories.store');
+    Route::patch('projects/{project:key}/categories/{category}', [CategoryController::class, 'update'])
+        ->scopeBindings()
+        ->name('projects.categories.update');
+    Route::delete('projects/{project:key}/categories/{category}', [CategoryController::class, 'destroy'])
+        ->scopeBindings()
+        ->name('projects.categories.destroy');
     Route::put('projects/{project:key}/done-column', [DoneColumnController::class, 'update'])->name('projects.done-column.update');
 
     Route::post('projects/{project:key}/tasks', [TaskController::class, 'store'])->name('projects.tasks.store');
     Route::get('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'show'])->name('projects.tasks.show');
     Route::patch('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'update'])->name('projects.tasks.update');
     Route::delete('projects/{project:key}/tasks/{task:number}', [TaskController::class, 'destroy'])->name('projects.tasks.destroy');
+    Route::post('projects/{project:key}/tasks/{task:number}/categories', [TaskCategoryController::class, 'store'])->name('projects.tasks.categories.store');
     Route::post('projects/{project:key}/tasks/{task:number}/comments', [CommentController::class, 'store'])->name('projects.tasks.comments.store');
     Route::patch('projects/{project:key}/tasks/{task:number}/comments/{comment}', [CommentController::class, 'update'])
         ->scopeBindings()

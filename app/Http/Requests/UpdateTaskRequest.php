@@ -23,7 +23,8 @@ class UpdateTaskRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request. Each field is optional, so the dialog can save one change at a time. The
-     * Assignees are sent as the Task's whole new set, and only the Task's Project's Members may be among them.
+     * Assignees and Categories are each sent as the Task's whole new set, and only the Task's Project's Members and Categories may be
+     * among them.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -39,6 +40,12 @@ class UpdateTaskRequest extends FormRequest
                 'distinct',
                 Rule::exists('project_user', 'user_id')->where('project_id', $this->task()->project_id),
             ],
+            'category_ids' => ['sometimes', 'array'],
+            'category_ids.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('categories', 'id')->where('project_id', $this->task()->project_id),
+            ],
         ];
     }
 
@@ -51,6 +58,7 @@ class UpdateTaskRequest extends FormRequest
     {
         return [
             'assignee_ids.*.exists' => __('Only members of this project can be assigned.'),
+            'category_ids.*.exists' => __('Only this project\'s categories can be applied.'),
         ];
     }
 

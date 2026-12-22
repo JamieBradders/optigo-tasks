@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ShowsProjectBoard;
+use App\Enums\CategoryColor;
 use App\Http\Requests\DestroyProjectRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
@@ -61,7 +62,7 @@ class ProjectController extends Controller
     }
 
     /**
-     * Show the Project's settings. Every Member can see them; only the Owner can change them.
+     * Show the Project's settings. Every Member can see them and manage the Categories; only the Owner can change the rest.
      */
     public function edit(Request $request, Project $project): Response
     {
@@ -94,6 +95,9 @@ class ProjectController extends Controller
                     'url' => $canManageMembers ? $invitation->url() : null,
                 ])
                 ->all(),
+            'categories' => $this->projectCategories($project),
+            'categoryColors' => CategoryColor::options(),
+            'nextCategoryColor' => $project->nextCategoryColor()->value,
             'can' => [
                 'update' => $request->user()->can('update', $project),
                 'delete' => $request->user()->can('delete', $project),

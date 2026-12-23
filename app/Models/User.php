@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -80,6 +81,29 @@ class User extends Authenticatable implements PasskeyUser
     public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class)->withTimestamps();
+    }
+
+    /**
+     * Get the Projects the user is the Owner of.
+     *
+     * @return HasMany<Project, $this>
+     */
+    public function ownedProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'owner_id');
+    }
+
+    /**
+     * Get the Projects the user owns that have other Members, by name. They must be transferred before the user's account can be deleted.
+     *
+     * @return HasMany<Project, $this>
+     */
+    public function ownedProjectsWithOtherMembers(): HasMany
+    {
+        return $this->ownedProjects()
+            ->whereHas('members', fn (Builder $query): Builder => $query->whereKeyNot($this->getKey()))
+            ->orderBy('name')
+            ->orderBy('id');
     }
 
     /**

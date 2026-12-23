@@ -294,7 +294,7 @@ function TaskDialogContent({
                 />
 
                 <p className="text-sm text-muted-foreground">
-                    Created by {task.creator?.name ?? 'a deleted user'} ·{' '}
+                    Created by {task.creator?.name ?? 'Deleted user'} ·{' '}
                     {task.created_at_diff}
                 </p>
 

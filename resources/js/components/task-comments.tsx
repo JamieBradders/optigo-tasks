@@ -483,7 +483,7 @@ function CommentEditor({
             onKeyDownCapture={handleEscape}
             className={className}
         >
-            <div className="rounded-lg border bg-background shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+            <div className="rounded-lg border border-input bg-background transition-[color,box-shadow] focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
                 {editor !== null && <BubbleMenu editor={editor} />}
 
                 <EditorContent
@@ -500,7 +500,6 @@ function CommentEditor({
 
                     {onCancel !== undefined && (
                         <Button
-                            size="sm"
                             variant="ghost"
                             onClick={onCancel}
                             disabled={isSubmitting}
@@ -510,7 +509,6 @@ function CommentEditor({
                     )}
 
                     <Button
-                        size="sm"
                         onClick={onSubmit}
                         disabled={isEmpty || isSubmitting || isUploading}
                     >

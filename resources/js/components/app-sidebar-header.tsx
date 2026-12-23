@@ -31,7 +31,6 @@ export function AppSidebarHeader({
                         <Button
                             key={headerLink.title}
                             variant="outline"
-                            size="sm"
                             asChild
                         >
                             <Link href={headerLink.href} prefetch>
@@ -46,7 +45,6 @@ export function AppSidebarHeader({
                     {headerActions.map((headerAction) => (
                         <Button
                             key={headerAction.title}
-                            size="sm"
                             onClick={headerAction.onClick}
                             aria-keyshortcuts={headerAction.shortcut}
                         >

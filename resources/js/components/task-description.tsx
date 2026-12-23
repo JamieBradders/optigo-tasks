@@ -58,11 +58,7 @@ export function TaskDescription({
                 </h3>
 
                 {!isEditing && task.description !== null && (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsEditing(true)}
-                    >
+                    <Button variant="ghost" onClick={() => setIsEditing(true)}>
                         <Pencil />
                         Edit
                     </Button>
@@ -88,7 +84,7 @@ export function TaskDescription({
                 <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="-mx-2 rounded-md px-2 py-2 text-left text-sm text-muted-foreground transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="-mx-2 rounded-md px-2 py-2 text-left text-sm text-muted-foreground transition-[background-color] hover:bg-muted/50"
                 >
                     Add a description…
                 </button>
@@ -184,19 +180,10 @@ function TaskDescriptionEditor({
             <InputError message={error} />
 
             <div className="flex gap-2">
-                <Button
-                    size="sm"
-                    onClick={save}
-                    disabled={isSaving || isUploading}
-                >
+                <Button onClick={save} disabled={isSaving || isUploading}>
                     Save
                 </Button>
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={onDone}
-                    disabled={isSaving}
-                >
+                <Button variant="ghost" onClick={onDone} disabled={isSaving}>
                     Cancel
                 </Button>
             </div>

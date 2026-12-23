@@ -9,7 +9,7 @@ export interface SlashMenuItemProps extends React.ButtonHTMLAttributes<HTMLButto
 const SlashMenuItem = React.forwardRef<HTMLButtonElement, SlashMenuItemProps>(
   ({ className, selected = false, ...props }, ref) => {
     const cls = cn(
-      "block-editor-slash-menu-item flex h-8 w-full gap-2.5 rounded-md border-none bg-transparent px-2 text-left text-sm text-popover-foreground [transition:background-color_150ms_ease-out,color_150ms_ease-out] focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none shrink-0 cursor-pointer items-center outline-none",
+      "block-editor-slash-menu-item flex h-8 w-full gap-2.5 rounded-md border-none bg-transparent px-2 text-left text-sm text-popover-foreground [transition:background-color_150ms_ease-out,color_150ms_ease-out] motion-reduce:transition-none shrink-0 cursor-pointer items-center -outline-offset-2",
       selected &&
         "block-editor-slash-menu-item--selected bg-accent text-accent-foreground [&_.block-editor-slash-menu-item-icon]:text-foreground",
       className

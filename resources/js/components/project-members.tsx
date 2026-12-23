@@ -139,7 +139,6 @@ function MemberActions({
         <div className="flex shrink-0 gap-2">
             <Button
                 variant="secondary"
-                size="sm"
                 onClick={() => setConfirming('transfer')}
                 data-test="transfer-ownership-button"
             >
@@ -148,7 +147,6 @@ function MemberActions({
 
             <Button
                 variant="ghost"
-                size="sm"
                 onClick={() => setConfirming('remove')}
                 data-test="remove-member-button"
             >
@@ -345,7 +343,6 @@ function InvitationRow({
 
                     <Button
                         variant="secondary"
-                        size="sm"
                         disabled={processing}
                         onClick={() =>
                             router.post(
@@ -364,7 +361,6 @@ function InvitationRow({
 
                     <Button
                         variant="ghost"
-                        size="sm"
                         disabled={processing}
                         onClick={() =>
                             router.delete(
@@ -394,7 +390,6 @@ function CopyLinkButton({ url }: { url: string }) {
         <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => void copy(url)}
             data-test="copy-invitation-link-button"
         >

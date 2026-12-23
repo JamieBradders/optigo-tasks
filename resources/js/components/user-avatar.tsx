@@ -15,9 +15,7 @@ export function UserAvatar({
 
     return (
         <Avatar className={cn('size-8 text-xs', className)} {...props}>
-            <AvatarFallback className="font-medium">
-                {getInitials(name)}
-            </AvatarFallback>
+            <AvatarFallback>{getInitials(name)}</AvatarFallback>
         </Avatar>
     );
 }

@@ -266,7 +266,6 @@ function CategoryRow({
 
                         <Button
                             type="submit"
-                            size="sm"
                             disabled={form.processing || !form.isDirty}
                         >
                             Save
@@ -275,7 +274,6 @@ function CategoryRow({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
                             onClick={stopRenaming}
                         >
                             Cancel
@@ -302,7 +300,6 @@ function CategoryRow({
                 {!isRenaming && (
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => setIsRenaming(true)}
                         data-test="rename-category-button"
                     >
@@ -340,8 +337,7 @@ function DeleteCategory({
             <DialogTrigger asChild>
                 <Button
                     variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
+                    className="text-danger-text"
                     data-test="delete-category-button"
                 >
                     Delete

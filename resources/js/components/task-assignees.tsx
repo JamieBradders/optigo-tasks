@@ -49,7 +49,7 @@ export function AssigneeAvatars({
             ))}
 
             {hiddenCount > 0 && (
-                <span className="flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground tabular-nums ring-2 ring-card">
+                <span className="flex size-6 items-center justify-center rounded-full bg-avatar text-[10px] font-semibold text-avatar-foreground tabular-nums ring-2 ring-card">
                     +{hiddenCount}
                 </span>
             )}
@@ -93,7 +93,6 @@ export function AssigneePicker({
                 <Button
                     id={id}
                     variant="ghost"
-                    size="sm"
                     className="-ml-2.5 h-auto min-h-8 max-w-full justify-start py-1 font-normal"
                 >
                     {value.length === 0 ? (

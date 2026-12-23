@@ -374,7 +374,7 @@ function StatusColumn({
                             key={task.id}
                             value={String(task.id)}
                             aria-label={taskCardLabel(task)}
-                            className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            className="rounded-lg"
                             asChild
                         >
                             <KanbanItemHandle>
@@ -447,7 +447,7 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
                     preserveState
                     draggable={false}
                     onKeyDown={keepKeyFromStartingDrag}
-                    className="text-sm break-words outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+                    className="text-sm break-words outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-1 focus-visible:after:outline-ring"
                 >
                     {task.title}
                 </Link>

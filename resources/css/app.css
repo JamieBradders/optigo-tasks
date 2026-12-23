@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/dm-sans';
+
 @import 'tw-animate-css';
 
 @source '../views';
@@ -9,9 +12,9 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-logo:
+        'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -62,39 +65,77 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --background: #ffffff;
+    --foreground: #242422;
+    --card: #ffffff;
+    --card-foreground: #242422;
+    --popover: #ffffff;
+    --popover-foreground: #242422;
+    --primary: #242422;
+    --primary-foreground: #ffffff;
+    --secondary: #f7f7f5;
+    --secondary-foreground: #242422;
+    --muted: #f8f8f6;
+    --muted-foreground: #696864;
+    --accent: #f1f1f0;
+    --accent-foreground: #242422;
+    --destructive: #c0352b;
+    --destructive-foreground: #ffffff;
+    --border: #eaeae7;
+    --input: #dcdbd7;
+    --ring: #3b78c4;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --radius: 0.5rem;
+
+    --sidebar: #f7f7f5;
+    --sidebar-foreground: #242422;
+    --sidebar-primary: #242422;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ebebe8;
+    --sidebar-accent-foreground: #242422;
+    --sidebar-border: #eaeae7;
+    --sidebar-ring: #3b78c4;
+
+    /* Buttons, dates, avatars */
+    --primary-hovered: #42423f;
+    --primary-idle: #75746f;
+    --hover-tint: rgb(36 36 34 / 0.06);
+    --danger-text: #b32f25;
+    --due-late: #b8322a;
+    --due-soon: #955800;
+    --avatar: #e6e4df;
+    --avatar-foreground: #45443f;
+    --scrim: rgb(28 28 26 / 0.42);
+
+    /* Status */
+    --status-backlog: #e7e6e2;
+    --status-backlog-foreground: #55544f;
+    --status-backlog-dot: #92918b;
+    --status-backlog-column: #f8f8f6;
+    --status-todo: #e8e1f1;
+    --status-todo-foreground: #59407a;
+    --status-todo-dot: #9a7cbf;
+    --status-todo-column: #faf8fc;
+    --status-progress: #d9e7f5;
+    --status-progress-foreground: #24527e;
+    --status-progress-dot: #5490c8;
+    --status-progress-column: #f5f9fc;
+    --status-done: #dbecdf;
+    --status-done-foreground: #2a5b3d;
+    --status-done-dot: #5e9f78;
+    --status-done-column: #f5faf6;
+
+    /* Shadows, which draw the edges of cards and dialogs as well as lifting them */
+    --elevation-card:
+        0 0 0 1px rgb(36 36 34 / 0.08), 0 1px 2px rgb(36 36 34 / 0.05);
+    --elevation-card-hovered:
+        0 0 0 1px rgb(36 36 34 / 0.16), 0 2px 5px rgb(36 36 34 / 0.07);
+    --elevation-dialog:
+        0 0 0 1px rgb(36 36 34 / 0.06), 0 24px 60px -12px rgb(28 28 26 / 0.35);
 }
 
 .dark {
@@ -130,11 +171,88 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+
+    /* No dark theme has been designed. These keep what the light theme adds readable, using the greys above. */
+    --primary-hovered: oklch(0.87 0 0);
+    --primary-idle: oklch(0.708 0 0);
+    --hover-tint: rgb(255 255 255 / 0.1);
+    --danger-text: oklch(0.704 0.191 22.216);
+    --due-late: oklch(0.704 0.191 22.216);
+    --due-soon: oklch(0.769 0.188 70.08);
+    --avatar: oklch(0.269 0 0);
+    --avatar-foreground: oklch(0.985 0 0);
+    --scrim: rgb(0 0 0 / 0.8);
+
+    --status-backlog: oklch(0.269 0 0);
+    --status-backlog-foreground: oklch(0.985 0 0);
+    --status-backlog-dot: oklch(0.708 0 0);
+    --status-backlog-column: oklch(0.205 0 0);
+
+    --status-todo: oklch(0.269 0 0);
+    --status-todo-foreground: oklch(0.985 0 0);
+    --status-todo-dot: oklch(0.708 0 0);
+    --status-todo-column: oklch(0.205 0 0);
+
+    --status-progress: oklch(0.269 0 0);
+    --status-progress-foreground: oklch(0.985 0 0);
+    --status-progress-dot: oklch(0.708 0 0);
+    --status-progress-column: oklch(0.205 0 0);
+
+    --status-done: oklch(0.269 0 0);
+    --status-done-foreground: oklch(0.985 0 0);
+    --status-done-dot: oklch(0.708 0 0);
+    --status-done-column: oklch(0.205 0 0);
+
+    --elevation-card:
+        0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4);
+    --elevation-card-hovered:
+        0 0 0 1px rgb(255 255 255 / 0.24), 0 2px 5px rgb(0 0 0 / 0.5);
+    --elevation-dialog:
+        0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -12px rgb(0 0 0 / 0.8);
+}
+
+@theme inline {
+    --color-primary-hovered: var(--primary-hovered);
+    --color-primary-idle: var(--primary-idle);
+    --color-hover-tint: var(--hover-tint);
+    --color-danger-text: var(--danger-text);
+    --color-due-late: var(--due-late);
+    --color-due-soon: var(--due-soon);
+    --color-avatar: var(--avatar);
+    --color-avatar-foreground: var(--avatar-foreground);
+    --color-scrim: var(--scrim);
+
+    --color-status-backlog: var(--status-backlog);
+    --color-status-backlog-foreground: var(--status-backlog-foreground);
+    --color-status-backlog-dot: var(--status-backlog-dot);
+    --color-status-backlog-column: var(--status-backlog-column);
+    --color-status-todo: var(--status-todo);
+    --color-status-todo-foreground: var(--status-todo-foreground);
+    --color-status-todo-dot: var(--status-todo-dot);
+    --color-status-todo-column: var(--status-todo-column);
+    --color-status-progress: var(--status-progress);
+    --color-status-progress-foreground: var(--status-progress-foreground);
+    --color-status-progress-dot: var(--status-progress-dot);
+    --color-status-progress-column: var(--status-progress-column);
+    --color-status-done: var(--status-done);
+    --color-status-done-foreground: var(--status-done-foreground);
+    --color-status-done-dot: var(--status-done-dot);
+    --color-status-done-column: var(--status-done-column);
+
+    --shadow-card: var(--elevation-card);
+    --shadow-card-hovered: var(--elevation-card-hovered);
+    --shadow-dialog: var(--elevation-dialog);
 }
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border;
+    }
+
+    /* The focus ring for every control. Fields opt out with outline-none, and turn their border blue instead. */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 1px;
     }
 
     body {

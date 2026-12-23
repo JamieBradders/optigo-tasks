@@ -14,7 +14,7 @@ const DropdownItem = React.forwardRef<HTMLButtonElement, DropdownItemProps>(
       active &&
         "block-editor-bubble-dropdown-item--active bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-primary [&_.block-editor-bubble-dropdown-icon]:text-primary",
       danger &&
-        "block-editor-bubble-dropdown-item--danger text-[color:var(--destructive,#ef4444)] hover:bg-[color-mix(in_srgb,var(--destructive,#ef4444)_10%,transparent)] hover:text-[color:var(--destructive,#ef4444)] focus-visible:hover:text-[color:var(--destructive,#ef4444)]",
+        "block-editor-bubble-dropdown-item--danger text-danger-text hover:bg-[color-mix(in_srgb,var(--destructive,#ef4444)_10%,transparent)] hover:text-danger-text focus-visible:hover:text-danger-text",
       className
     );
 

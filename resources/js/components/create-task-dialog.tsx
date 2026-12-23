@@ -253,7 +253,7 @@ function CreateTaskDialogContent({
                         rows={1}
                         maxLength={255}
                         aria-invalid={errors.title !== undefined}
-                        className="-mx-2 field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-2 py-1 text-xl font-semibold break-words transition-[color,box-shadow] outline-none placeholder:text-muted-foreground hover:border-input focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
+                        className="-mx-2 field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-2 py-1 text-xl font-semibold break-words transition-[color,box-shadow] outline-none placeholder:text-muted-foreground hover:border-input focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive"
                     />
 
                     <InputError message={errors.title} />
@@ -352,13 +352,10 @@ function CreateTaskDialogContent({
                 </p>
 
                 <DialogClose asChild>
-                    <Button variant="ghost" size="sm">
-                        Cancel
-                    </Button>
+                    <Button variant="ghost">Cancel</Button>
                 </DialogClose>
 
                 <Button
-                    size="sm"
                     onClick={create}
                     disabled={form.processing || isUploading}
                     aria-keyshortcuts="Meta+Enter Control+Enter"

@@ -2,27 +2,26 @@ import { useForm } from '@inertiajs/react';
 import type { KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
-import InputError from '@/components/input-error';
 import {
     closeEditorMenuOnEscape,
-    RichTextEditor,
     useIsUploadingImages,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
 import { AssigneePicker } from '@/components/task-assignees';
 import { CategoryPicker } from '@/components/task-categories';
+import {
+    TaskDescriptionBox,
+    TaskDescriptionSection,
+} from '@/components/task-description';
+import {
+    TaskDialogLayout,
+    TaskProperties,
+    TaskTitleField,
+} from '@/components/task-dialog-layout';
 import { StatusSelect } from '@/components/task-status';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogClose } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import { Label } from '@/components/ui/label';
 import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
 import { modifierKeyLabel } from '@/lib/utils';
 import type {
@@ -215,9 +214,9 @@ function CreateTaskDialogContent({
     };
 
     return (
-        <DialogContent
-            className="flex max-h-[calc(100dvh-4rem)] flex-col gap-0 p-0 outline-none sm:max-w-2xl"
-            aria-describedby={undefined}
+        <TaskDialogLayout
+            project={project}
+            name="New task"
             onKeyDownCapture={createOnModEnter}
             onEscapeKeyDown={keepEscapeForEditorMenus}
             onCloseAutoFocus={onClosed}
@@ -225,144 +224,89 @@ function CreateTaskDialogContent({
                 event.preventDefault();
                 titleInput.current?.focus();
             }}
-        >
-            <DialogHeader className="border-b px-4 py-4 pr-12 text-left">
-                <DialogTitle className="text-sm font-medium text-muted-foreground">
-                    New task
-                </DialogTitle>
-            </DialogHeader>
+            footer={
+                <>
+                    <p className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
+                        Tip: press
+                        <KbdGroup>
+                            <Kbd>{modifierKeyLabel()}</Kbd>
+                            <Kbd>Enter</Kbd>
+                        </KbdGroup>
+                        to create the task quickly.
+                    </p>
 
-            <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-10 py-5">
-                <div className="grid gap-1">
-                    <Label htmlFor="new-task-title" className="sr-only">
-                        Title
-                    </Label>
+                    <div className="ml-auto flex gap-1">
+                        <DialogClose asChild>
+                            <Button variant="ghost" className="text-[13px]">
+                                Cancel
+                            </Button>
+                        </DialogClose>
 
-                    <textarea
-                        ref={titleInput}
-                        id="new-task-title"
-                        value={form.data.title}
-                        onChange={(event) =>
-                            form.setData(
-                                'title',
-                                event.target.value.replace(/[\r\n]+/g, ' '),
-                            )
-                        }
-                        onKeyDown={moveToDescriptionOnEnter}
-                        placeholder="Task title"
-                        rows={1}
-                        maxLength={255}
-                        aria-invalid={errors.title !== undefined}
-                        className="-mx-2 field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-2 py-1 text-xl font-semibold break-words transition-[color,box-shadow] outline-none placeholder:text-muted-foreground hover:border-input focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive"
-                    />
-
-                    <InputError message={errors.title} />
-                </div>
-
-                <dl className="grid grid-cols-[6rem_1fr] items-center gap-y-3 text-sm">
-                    <dt className="text-muted-foreground">
-                        <Label
-                            htmlFor="new-task-status"
-                            className="font-normal"
+                        <Button
+                            className="text-[13px]"
+                            onClick={create}
+                            disabled={form.processing || isUploading}
+                            aria-keyshortcuts="Meta+Enter Control+Enter"
                         >
-                            Status
-                        </Label>
-                    </dt>
-                    <dd>
-                        <StatusSelect
-                            id="new-task-status"
-                            statuses={statuses}
-                            value={form.data.status}
-                            onChange={(status) =>
-                                form.setData('status', status)
-                            }
-                        />
-                        <InputError message={errors.status} />
-                    </dd>
-
-                    <dt className="text-muted-foreground">
-                        <Label
-                            htmlFor="new-task-assignees"
-                            className="font-normal"
-                        >
-                            Assignees
-                        </Label>
-                    </dt>
-                    <dd className="min-w-0">
-                        <AssigneePicker
-                            id="new-task-assignees"
-                            members={members}
-                            value={form.data.assignees}
-                            onChange={(assignees) =>
-                                form.setData('assignees', assignees)
-                            }
-                        />
-                        <InputError message={firstErrorFor('assignee_ids')} />
-                    </dd>
-
-                    <dt className="text-muted-foreground">
-                        <Label
-                            htmlFor="new-task-categories"
-                            className="font-normal"
-                        >
-                            Categories
-                        </Label>
-                    </dt>
-                    <dd className="min-w-0">
-                        <CategoryPicker
-                            id="new-task-categories"
-                            categories={categories}
-                            value={form.data.categories}
-                            onChange={(chosenCategories) =>
-                                form.setData('categories', chosenCategories)
-                            }
-                        />
-                        <InputError message={firstErrorFor('category_ids')} />
-                    </dd>
-                </dl>
-
-                <section
-                    aria-labelledby="new-task-description-heading"
-                    className="grid gap-2"
-                >
-                    <h3
-                        id="new-task-description-heading"
-                        className="text-sm font-medium"
-                    >
-                        Description
-                    </h3>
-
-                    {/* The editor keeps a gutter on its left for the drag handle and add-block button, which hangs in the dialog's margin. */}
-                    <div className="-ml-8 min-h-24">
-                        <RichTextEditor editor={editor} />
+                            Create task
+                        </Button>
                     </div>
+                </>
+            }
+        >
+            <TaskTitleField
+                ref={titleInput}
+                id="new-task-title"
+                value={form.data.title}
+                onChange={(title) => form.setData('title', title)}
+                onKeyDown={moveToDescriptionOnEnter}
+                placeholder="Task title"
+                error={errors.title}
+            />
 
-                    <InputError message={errors.description} />
-                </section>
-            </div>
+            <TaskProperties
+                idPrefix="new-task"
+                status={
+                    <StatusSelect
+                        id="new-task-status"
+                        statuses={statuses}
+                        value={form.data.status}
+                        onChange={(status) => form.setData('status', status)}
+                    />
+                }
+                assignees={
+                    <AssigneePicker
+                        id="new-task-assignees"
+                        members={members}
+                        value={form.data.assignees}
+                        onChange={(assignees) =>
+                            form.setData('assignees', assignees)
+                        }
+                    />
+                }
+                categories={
+                    <CategoryPicker
+                        id="new-task-categories"
+                        categories={categories}
+                        value={form.data.categories}
+                        onChange={(chosenCategories) =>
+                            form.setData('categories', chosenCategories)
+                        }
+                    />
+                }
+                errors={{
+                    status: errors.status,
+                    assignees: firstErrorFor('assignee_ids'),
+                    categories: firstErrorFor('category_ids'),
+                }}
+            />
 
-            <DialogFooter className="flex-row items-center justify-end gap-2 border-t px-4 py-3">
-                <p className="mr-auto hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
-                    Tip: press
-                    <KbdGroup>
-                        <Kbd>{modifierKeyLabel()}</Kbd>
-                        <Kbd>Enter</Kbd>
-                    </KbdGroup>
-                    to create the task quickly.
-                </p>
-
-                <DialogClose asChild>
-                    <Button variant="ghost">Cancel</Button>
-                </DialogClose>
-
-                <Button
-                    onClick={create}
-                    disabled={form.processing || isUploading}
-                    aria-keyshortcuts="Meta+Enter Control+Enter"
-                >
-                    Create task
-                </Button>
-            </DialogFooter>
-        </DialogContent>
+            <TaskDescriptionSection headingId="new-task-description-heading">
+                <TaskDescriptionBox
+                    editor={editor}
+                    error={errors.description}
+                />
+            </TaskDescriptionSection>
+        </TaskDialogLayout>
     );
 }

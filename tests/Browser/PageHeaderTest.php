@@ -2,7 +2,6 @@
 
 const HEADER = 'main > header';
 const TITLE = HEADER.' h1';
-const NEW_TASK = HEADER.' button[aria-keyshortcuts="C"]';
 
 test('the project\'s name is the board\'s one main heading', function () {
     $page = visit(boardUrl('Optigo Project Management'));

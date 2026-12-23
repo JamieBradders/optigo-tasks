@@ -7,6 +7,7 @@ import { BottomBar } from "./bottom-bar";
 import { BubbleMenu } from "./bubble-menu";
 import { BlockEditorProvider, useBlockEditorContext } from "./core/context";
 import type { BlockEditorProps } from "./core/types";
+import { openSlashMenuBelow } from "./extensions";
 import { cn } from "./ui/utils";
 import { Plus } from "lucide-react";
 
@@ -32,16 +33,7 @@ const BlockEditorDragHandle = () => {
       return;
     }
 
-    const { node, pos } = dragNode;
-    if (node.type.spec.code || node.isLeaf) {
-      return;
-    }
-
-    editor
-      .chain()
-      .focus(pos + 1)
-      .insertContent("/")
-      .run();
+    openSlashMenuBelow(editor, dragNode.pos);
   }, [editor]);
 
   if (!editor) {

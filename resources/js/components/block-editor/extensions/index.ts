@@ -1,4 +1,5 @@
 export { SlashCommand, slashCommandPluginKey } from "./slash-command/index";
+export { openSlashMenuBelow } from "./slash-command/open-slash-menu";
 export {
   getSlashCommandSuggestion,
   defaultSlashCommandItems,

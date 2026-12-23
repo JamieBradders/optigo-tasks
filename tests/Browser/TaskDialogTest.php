@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\Task;
 use App\Models\User;
 
-const DIALOG_FOOTER = '[role="dialog"] [data-slot="dialog-footer"]';
 const STATUS_OPTIONS = 'Array.from(document.querySelectorAll("[role=option]"))';
 const ACTIVE_TEXT = 'document.activeElement.innerText';
 

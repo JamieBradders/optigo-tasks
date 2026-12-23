@@ -39,10 +39,10 @@ function clickInDescription(string $name): string
     return "() => { Array.from(document.querySelectorAll('".DESCRIPTION." button')).find((button) => button.innerText.trim() === '{$name}').click(); }";
 }
 
-/** A script that lists where each block of the description is, how large it and its text are, and its background. */
+/** A script that lists each block of the description, how large its text is, and its colours. */
 function descriptionBlocks(string $container): string
 {
-    return "JSON.stringify(Array.from(document.querySelectorAll('{$container}')).flatMap((root) => Array.from(root.querySelectorAll('h1, h2, h3, p, li, blockquote, pre, pre code, p code, a, img'))).filter((block) => block.textContent !== '' || block.tagName === 'IMG').map((block) => { const { x, y, width, height } = block.getBoundingClientRect(); const style = getComputedStyle(block); return [block.tagName, ...[x, y, width, height].map(Math.round), style.fontSize, style.lineHeight, style.color, style.backgroundColor].join(' '); }))";
+    return "JSON.stringify(Array.from(document.querySelectorAll('{$container}')).flatMap((root) => Array.from(root.querySelectorAll('h1, h2, h3, p, li, blockquote, pre, pre code, p code, a, img'))).filter((block) => block.textContent !== '' || block.tagName === 'IMG').map((block) => { const style = getComputedStyle(block); return [block.tagName, style.fontSize, style.lineHeight, style.color, style.backgroundColor].join(' '); }))";
 }
 
 test('the description is 15px with more line spacing, and its headings are 19px', function () {
@@ -56,11 +56,12 @@ test('the description is 15px with more line spacing, and its headings are 19px'
     }
 });
 
-test('no part of the description moves or changes size when editing starts', function (int $width) {
+test('the description keeps its text sizes, colours and top when editing starts', function (int $width) {
     $page = visit(dialogUrl(dialogTask(['description' => EVERY_FORMAT])))->resize($width, 1600);
     $page->assertScript(element(DESCRIPTION.' img').'.complete && document.fonts.status === "loaded"');
     $page->wait(0.5);
     $reading = $page->script(descriptionBlocks(DESCRIPTION.' .rte-static-renderer'));
+    $top = $page->script('Math.round('.measure(DESCRIPTION.' .rte-static-renderer h1', 'top').')');
 
     $page->script(clickInDescription('Edit'));
     $page->assertScript(element(DESCRIPTION_EDITOR).' !== null');
@@ -68,6 +69,7 @@ test('no part of the description moves or changes size when editing starts', fun
 
     expect(json_decode($reading))->toHaveCount(24)
         ->and(json_decode($page->script(descriptionBlocks(DESCRIPTION_EDITOR))))->toBe(json_decode($reading));
+    $page->assertScript('Math.round('.measure(DESCRIPTION_EDITOR.' h1', 'top').')', $top);
 })->with(['a wide window' => 1440, 'a narrow window' => 500]);
 
 test('the description is edited in a box with a blue border, with Cancel then Save inside at the bottom right', function () {
@@ -81,6 +83,15 @@ test('the description is edited in a box with a blue border, with Cancel then Sa
     $page->assertScript('Math.round('.measure(DESCRIPTION_BOX, 'right').' - '.measure(DESCRIPTION_BOX.' [data-slot="button"]:last-child', 'right').')', 14);
     $page->assertScript(measure(DESCRIPTION_BOX, 'bottom').' > '.measure(DESCRIPTION_BOX.' [data-slot="button"]:last-child', 'bottom'));
 });
+
+test('the box is as wide as the section, so it lines up with the heading above it', function (int $width) {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])))->resize($width, 900);
+
+    $page->script(clickInDescription('Edit'));
+
+    $page->assertScript('Math.round('.measure(DESCRIPTION_BOX, 'left').' - '.measure(DESCRIPTION.' h3', 'left').')', 0);
+    $page->assertScript('Math.round('.measure(DESCRIPTION_BOX, 'right').' - '.measure(DESCRIPTION, 'right').')', 0);
+})->with(['a wide window' => 1440, 'a narrow window' => 500]);
 
 test('an edited description is saved, and a cancelled one is not', function () {
     $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])));
@@ -168,4 +179,66 @@ test('on a touch screen, the formatting bar stays within the box', function () {
 
     $page->assertScript(styleOf($bar, 'display').' !== "none"');
     $page->assertScript(measure($bar, 'left').' >= '.measure(DESCRIPTION_BOX, 'left').' && '.measure($bar, 'right').' <= '.measure(DESCRIPTION_BOX, 'right'));
+});
+
+/** A script that lists the type and text of each block in the description's editor. */
+function editorBlocks(): string
+{
+    return "Array.from(document.querySelectorAll('".DESCRIPTION_EDITOR." > *')).map((block) => `\${block.tagName}:\${block.innerText.trim()}`).join()";
+}
+
+test('the add button puts the chosen block below, and leaves the block beside it alone', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => "Use the green paint.\n\nTwo coats."])))->resize(1440, 900);
+
+    $page->script(clickInDescription('Edit'));
+    $page->hover(DESCRIPTION_EDITOR.' p:first-child');
+    $page->click(DESCRIPTION.' .block-editor-add-block');
+    $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    $page->click('.block-editor-slash-menu button:nth-of-type(2)');
+
+    $page->assertScript(editorBlocks(), 'P:Use the green paint.,H1:,P:Two coats.');
+});
+
+test('the add button leaves no "/" behind when its menu is dismissed, however often it is pressed', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])))->resize(1440, 900);
+
+    $page->script(clickInDescription('Edit'));
+
+    foreach (range(1, 3) as $press) {
+        $page->hover(DESCRIPTION_EDITOR.' p:first-child');
+        $page->click(DESCRIPTION.' .block-editor-add-block');
+        $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    }
+
+    $page->script(pressKey('Escape'));
+
+    $page->assertScript(element('.block-editor-slash-menu').' === null');
+    $page->assertScript(editorBlocks(), 'P:Use the green paint.,P:');
+});
+
+test('saving while the add button\'s menu is open does not save a "/"', function () {
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task))->resize(1440, 900);
+
+    $page->script(clickInDescription('Edit'));
+    $page->hover(DESCRIPTION_EDITOR.' p');
+    $page->click(DESCRIPTION.' .block-editor-add-block');
+    $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    $page->click(DESCRIPTION_BOX.' > div:last-child [data-slot="button"]:last-child');
+
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText.trim()', 'Use the green paint.');
+    expect(trim($task->refresh()->description))->toBe('Use the green paint.');
+});
+
+test('on a touch screen, the add button also adds a block below, and leaves no "/" behind', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])), ['hasTouch' => true, 'isMobile' => true, 'viewport' => ['width' => 700, 'height' => 900]]);
+
+    $page->script(clickInDescription('Edit'));
+    $page->assertScript('document.activeElement === '.element(DESCRIPTION_EDITOR));
+    $page->click(DESCRIPTION.' .block-editor-bottom-bar [aria-label="Add block"]');
+    $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    $page->script(pressKey('Escape'));
+
+    $page->assertScript(element('.block-editor-slash-menu').' === null');
+    $page->assertScript(editorBlocks(), 'P:Use the green paint.,P:');
 });

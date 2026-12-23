@@ -5,6 +5,7 @@ import { LinkSelector } from "./bubble-menu/link-selector";
 import { NodeSelector } from "./bubble-menu/node-selector";
 import { TextButtons } from "./bubble-menu/text-buttons";
 import { useOptionalBlockEditorContext } from "./core/context";
+import { openSlashMenuBelow } from "./extensions";
 import { Button, Separator } from "./ui";
 import { Plus } from "lucide-react";
 
@@ -68,14 +69,10 @@ export const BottomBar = ({ editor }: BottomBarProps) => {
 
   const handleAdd = () => {
     const { $from } = editor.state.selection;
-    const chain = editor.chain().focus();
-    if ($from.depth > 0 && $from.parent.textContent) {
-      const pos = $from.after();
-      chain
-        .insertContentAt(pos, { type: "paragraph" })
-        .setTextSelection(pos + 1);
+
+    if ($from.depth > 0) {
+      openSlashMenuBelow(editor, $from.before());
     }
-    chain.insertContent("/").run();
   };
 
   return (

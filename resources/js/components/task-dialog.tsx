@@ -1,13 +1,16 @@
 import { router, useForm } from '@inertiajs/react';
-import { CircleCheck, Tag, Trash2, User } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import { Trash2 } from 'lucide-react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
-import InputError from '@/components/input-error';
 import { TaskAssignees } from '@/components/task-assignees';
 import { TaskCategories } from '@/components/task-categories';
+import {
+    TaskDialogLayout,
+    TaskProperties,
+    TaskTitleField,
+} from '@/components/task-dialog-layout';
 import { TaskStatusSelect } from '@/components/task-status';
 import { TaskDescription } from '@/components/task-description';
 import type { TaskDescriptionEditorHandle } from '@/components/task-description';
@@ -16,14 +19,7 @@ import {
     TaskComments,
 } from '@/components/task-comments';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { Dialog } from '@/components/ui/dialog';
 import { show } from '@/routes/projects';
 import { changeTask } from '@/lib/board';
 import type {
@@ -261,9 +257,9 @@ function TaskDialogContent({
     };
 
     return (
-        <DialogContent
-            className="top-18 flex max-h-[calc(100dvh-9rem)] translate-y-0 flex-col gap-0 p-0 outline-none sm:max-w-[min(720px,calc(100%-2.5rem))]"
-            aria-describedby={undefined}
+        <TaskDialogLayout
+            project={project}
+            name={task.identifier}
             onEscapeKeyDown={handleEscapeKeyDown}
             onCloseAutoFocus={onClosed}
             onOpenAutoFocus={(event) => {
@@ -271,103 +267,8 @@ function TaskDialogContent({
                 event.preventDefault();
                 (event.currentTarget as HTMLElement).focus();
             }}
-        >
-            <DialogHeader className="pt-3 pr-14 pl-6">
-                <DialogTitle className="flex h-8 min-w-0 items-center gap-1.5 text-[13px] leading-normal font-normal text-muted-foreground">
-                    <span className="truncate">{project.name}</span>
-                    <span className="text-separator" aria-hidden>
-                        /
-                    </span>
-                    <span className="shrink-0">{task.identifier}</span>
-                </DialogTitle>
-            </DialogHeader>
-
-            <div className="flex-1 overflow-y-auto px-10 pt-7 pb-9 sm:px-16">
-                <form onSubmit={submitTitle} className="grid gap-1">
-                    <Label htmlFor="task-title" className="sr-only">
-                        Title
-                    </Label>
-
-                    <textarea
-                        id="task-title"
-                        value={form.data.title}
-                        onChange={(event) =>
-                            form.setData(
-                                'title',
-                                event.target.value.replace(/[\r\n]+/g, ' '),
-                            )
-                        }
-                        onKeyDown={saveTitleOnEnter}
-                        onBlur={saveTitle}
-                        rows={1}
-                        maxLength={255}
-                        aria-invalid={form.errors.title !== undefined}
-                        className="-mx-2.25 -my-1.25 field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-2 py-1 text-[28px] leading-tight font-bold tracking-[-0.025em] break-words transition-[color,box-shadow] outline-none hover:border-input focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring aria-invalid:border-destructive"
-                    />
-
-                    <InputError message={form.errors.title} />
-                </form>
-
-                <dl className="mt-4.5 text-sm">
-                    <TaskProperty
-                        icon={CircleCheck}
-                        label="Status"
-                        htmlFor="task-status"
-                    >
-                        <TaskStatusSelect
-                            id="task-status"
-                            project={project}
-                            statuses={statuses}
-                            task={task}
-                        />
-                    </TaskProperty>
-
-                    <TaskProperty
-                        icon={User}
-                        label="Assignees"
-                        htmlFor="task-assignees"
-                    >
-                        <TaskAssignees
-                            id="task-assignees"
-                            project={project}
-                            members={members}
-                            task={task}
-                        />
-                    </TaskProperty>
-
-                    <TaskProperty
-                        icon={Tag}
-                        label="Categories"
-                        htmlFor="task-categories"
-                    >
-                        <TaskCategories
-                            id="task-categories"
-                            project={project}
-                            categories={categories}
-                            task={task}
-                        />
-                    </TaskProperty>
-                </dl>
-
-                <div className="mt-5 mb-7 border-t pt-4">
-                    <TaskDescription
-                        project={project}
-                        members={members}
-                        task={task}
-                        editorRef={descriptionEditor}
-                    />
-                </div>
-
-                <TaskComments
-                    project={project}
-                    members={members}
-                    task={task}
-                    comments={comments}
-                />
-            </div>
-
-            <DialogFooter className="flex-row flex-wrap items-center justify-between border-t py-2 pr-3.5 pl-6 text-[13px] sm:justify-between">
-                {deleteStep === 'confirming' ? (
+            footer={
+                deleteStep === 'confirming' ? (
                     <ConfirmDelete
                         isDeleting={isDeleting}
                         onKeep={() => setDeleteStep('dismissed')}
@@ -390,39 +291,64 @@ function TaskDialogContent({
                             Delete task
                         </Button>
                     </>
-                )}
-            </DialogFooter>
-        </DialogContent>
-    );
-}
+                )
+            }
+        >
+            <form onSubmit={submitTitle}>
+                <TaskTitleField
+                    id="task-title"
+                    value={form.data.title}
+                    onChange={(title) => form.setData('title', title)}
+                    onKeyDown={saveTitleOnEnter}
+                    onBlur={saveTitle}
+                    error={form.errors.title}
+                />
+            </form>
 
-/**
- * One of the Task's properties: an icon and a label, then its value.
- */
-function TaskProperty({
-    icon: Icon,
-    label,
-    htmlFor,
-    children,
-}: {
-    icon: LucideIcon;
-    label: string;
-    htmlFor: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid min-h-8.5 grid-cols-[132px_minmax(0,1fr)] items-center">
-            <dt className="text-muted-foreground">
-                <Label
-                    htmlFor={htmlFor}
-                    className="flex items-center gap-2 font-normal"
-                >
-                    <Icon className="size-4 shrink-0" aria-hidden />
-                    {label}
-                </Label>
-            </dt>
-            <dd className="min-w-0">{children}</dd>
-        </div>
+            <TaskProperties
+                idPrefix="task"
+                status={
+                    <TaskStatusSelect
+                        id="task-status"
+                        project={project}
+                        statuses={statuses}
+                        task={task}
+                    />
+                }
+                assignees={
+                    <TaskAssignees
+                        id="task-assignees"
+                        project={project}
+                        members={members}
+                        task={task}
+                    />
+                }
+                categories={
+                    <TaskCategories
+                        id="task-categories"
+                        project={project}
+                        categories={categories}
+                        task={task}
+                    />
+                }
+            />
+
+            <div className="mb-7">
+                <TaskDescription
+                    project={project}
+                    members={members}
+                    task={task}
+                    editorRef={descriptionEditor}
+                />
+            </div>
+
+            <TaskComments
+                project={project}
+                members={members}
+                task={task}
+                comments={comments}
+            />
+        </TaskDialogLayout>
     );
 }
 

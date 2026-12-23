@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
+import type { Editor } from '@tiptap/core';
 import { Pencil } from 'lucide-react';
-import type { MouseEvent, Ref } from 'react';
+import type { MouseEvent, ReactNode, Ref } from 'react';
 import { useImperativeHandle, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
@@ -27,10 +28,67 @@ export type TaskDescriptionEditorHandle = {
 const TEXT_SIZE = 'text-[15px]/[1.65]';
 
 /**
- * The space around the description while it is read. It is as wide as the editor's box and its border, so the text does not move when
- * editing starts.
+ * The space around the description while it is read. It hangs into the dialog's margin, so the text lines up with the heading, and its top
+ * matches the editor's box, so the text does not move down when editing starts.
  */
 const READING_SPACE = '-mx-3.5 -mb-2 rounded-lg px-3.5 py-2.25';
+
+/** The description's place in a Task dialog: below a hairline, with a heading and room for a button across from it. */
+export function TaskDescriptionSection({
+    headingId,
+    action,
+    children,
+}: {
+    headingId: string;
+    action?: ReactNode;
+    children: ReactNode;
+}) {
+    return (
+        <section aria-labelledby={headingId} className="mt-5 border-t pt-4">
+            <div className="flex min-h-8 items-center justify-between">
+                <h3 id={headingId} className="text-sm font-semibold">
+                    Description
+                </h3>
+
+                {action}
+            </div>
+
+            {children}
+        </section>
+    );
+}
+
+/** The box a description is written in, with any buttons for it inside at the bottom, and any error below. */
+export function TaskDescriptionBox({
+    editor,
+    error,
+    children,
+}: {
+    editor: Editor | null;
+    error: string | undefined;
+    children?: ReactNode;
+}) {
+    return (
+        <>
+            <EditorBox>
+                {/* The editor keeps a gutter on its left for the drag handle and add-block button. It hangs over the box's border and into
+                    the dialog's margin, so moving the pointer to them never leaves the editor. In a wide dialog they sit clear of the box. */}
+                <RichTextEditor
+                    editor={editor}
+                    className={cn(
+                        TEXT_SIZE,
+                        '[&_.block-editor-content]:-ml-6.75 [&_.block-editor-content]:w-auto sm:[&_.block-editor-content]:-ml-10.25 sm:[&_.drag-handle]:-translate-x-4',
+                        '[&_.ProseMirror]:min-h-24! [&_.ProseMirror]:py-2! [&_.ProseMirror]:pr-3.25! [&_.ProseMirror]:pl-10! sm:[&_.ProseMirror]:pl-13.5!',
+                    )}
+                />
+
+                {children}
+            </EditorBox>
+
+            <InputError message={error} className="mt-2" />
+        </>
+    );
+}
 
 /**
  * The Task's description: rendered read-only until a Member chooses to edit it, then in the block editor. It loads and saves Markdown.
@@ -56,16 +114,11 @@ export function TaskDescription({
     };
 
     return (
-        <section aria-labelledby="task-description-heading">
-            <div className="flex min-h-8 items-center justify-between">
-                <h3
-                    id="task-description-heading"
-                    className="text-sm font-semibold"
-                >
-                    Description
-                </h3>
-
-                {!isEditing && task.description !== null && (
+        <TaskDescriptionSection
+            headingId="task-description-heading"
+            action={
+                !isEditing &&
+                task.description !== null && (
                     <Button
                         variant="ghost"
                         className="-mr-2.5 text-muted-foreground"
@@ -74,9 +127,9 @@ export function TaskDescription({
                         <Pencil />
                         Edit
                     </Button>
-                )}
-            </div>
-
+                )
+            }
+        >
             {isEditing ? (
                 <TaskDescriptionEditor
                     ref={editorRef}
@@ -111,7 +164,7 @@ export function TaskDescription({
                     Add a description…
                 </button>
             )}
-        </section>
+        </TaskDescriptionSection>
     );
 }
 
@@ -192,28 +245,13 @@ function TaskDescriptionEditor({
     };
 
     return (
-        <>
-            <EditorBox className="-mx-3.5">
-                {/* The editor keeps a gutter on its left for the drag handle and add-block button. It hangs over the box's border and into
-                    the dialog's margin, so moving the pointer to them never leaves the editor. In a wide dialog they sit clear of the box. */}
-                <RichTextEditor
-                    editor={editor}
-                    className={cn(
-                        TEXT_SIZE,
-                        '[&_.block-editor-content]:-ml-6.75 [&_.block-editor-content]:w-auto sm:[&_.block-editor-content]:-ml-10.25 sm:[&_.drag-handle]:-translate-x-4',
-                        '[&_.ProseMirror]:min-h-24! [&_.ProseMirror]:py-2! [&_.ProseMirror]:pr-3.25! [&_.ProseMirror]:pl-10! sm:[&_.ProseMirror]:pl-13.5!',
-                    )}
-                />
-
-                <EditorActions
-                    canSave={!isUploading}
-                    isSaving={isSaving}
-                    onSave={save}
-                    onCancel={onDone}
-                />
-            </EditorBox>
-
-            <InputError message={error} className="mt-2" />
-        </>
+        <TaskDescriptionBox editor={editor} error={error}>
+            <EditorActions
+                canSave={!isUploading}
+                isSaving={isSaving}
+                onSave={save}
+                onCancel={onDone}
+            />
+        </TaskDescriptionBox>
     );
 }

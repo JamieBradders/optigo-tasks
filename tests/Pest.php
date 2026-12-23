@@ -51,6 +51,12 @@ expect()->extend('toBeOne', function () {
 /** A selector for the open dialog. */
 const DIALOG = '[role="dialog"]';
 
+/** A selector for the open dialog's footer. */
+const DIALOG_FOOTER = DIALOG.' [data-slot="dialog-footer"]';
+
+/** A selector for the header's button that opens the new Task dialog. */
+const NEW_TASK = 'header button[aria-keyshortcuts="C"]';
+
 /** Sign in as the Owner of two Projects, and return the URL of the first one's board. */
 function boardUrl(string $projectName = 'Optigo'): string
 {

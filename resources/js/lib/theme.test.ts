@@ -10,7 +10,23 @@ const stylesheet = readFileSync('resources/css/app.css', 'utf8');
 /** The least contrast WCAG 2.2 AA allows between text and what is behind it. */
 const MINIMUM_CONTRAST = 4.5;
 
+/** The least contrast each Category colour was chosen to have in light mode, which is more than WCAG asks for. */
+const MINIMUM_CATEGORY_CONTRAST = 6;
+
 const STATUSES = ['backlog', 'todo', 'progress', 'done'];
+
+const CATEGORY_COLORS = [
+    'red',
+    'orange',
+    'amber',
+    'green',
+    'teal',
+    'sky',
+    'blue',
+    'violet',
+    'pink',
+    'gray',
+];
 
 /** Each text colour, and the backgrounds the design puts it on. */
 const TEXT_ON_BACKGROUNDS: Record<string, string[]> = {
@@ -19,13 +35,14 @@ const TEXT_ON_BACKGROUNDS: Record<string, string[]> = {
         'hover-tint',
         ...STATUSES.map((status) => `status-${status}-column`),
     ],
-    'card-foreground': ['card'],
+    'card-foreground': ['card', 'card-hovered'],
     'popover-foreground': ['popover'],
     'primary-foreground': ['primary', 'primary-hovered', 'primary-idle'],
     'secondary-foreground': ['secondary'],
     'accent-foreground': ['accent'],
     'muted-foreground': [
         'background',
+        'card-hovered',
         'muted',
         'sidebar',
         ...STATUSES.map((status) => `status-${status}-column`),
@@ -40,6 +57,12 @@ const TEXT_ON_BACKGROUNDS: Record<string, string[]> = {
         STATUSES.map((status) => [
             `status-${status}-foreground`,
             [`status-${status}`, `status-${status}-column`],
+        ]),
+    ),
+    ...Object.fromEntries(
+        CATEGORY_COLORS.map((color) => [
+            `category-${color}-foreground`,
+            [`category-${color}`],
         ]),
     ),
 };
@@ -68,7 +91,7 @@ function toEncoded(channel: number): number {
         : 1.055 * channel ** (1 / 2.4) - 0.055;
 }
 
-/** Read a hex, `rgb(r g b / a)` or `oklch(l c h)` colour as linear light, each channel from 0 to 1. */
+/** Read a hex, `rgb(r g b / a)` or `oklch(l c h / a)` colour as linear light, each channel from 0 to 1. */
 function parseColor(color: string): Rgba {
     const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
 
@@ -94,7 +117,7 @@ function parseColor(color: string): Rgba {
     }
 
     if (color.startsWith('oklch(')) {
-        const [lightness, chroma, hue] = numbers;
+        const [lightness, chroma, hue, alpha = 1] = numbers;
         const a = chroma * Math.cos((hue * Math.PI) / 180);
         const b = chroma * Math.sin((hue * Math.PI) / 180);
         const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -119,7 +142,7 @@ function parseColor(color: string): Rgba {
                     0.7034186147 * medium +
                     1.707614701 * short,
             ),
-            1,
+            alpha,
         ];
     }
 
@@ -199,6 +222,19 @@ test.each(pairs)('%s is readable on %s in light mode', (text, background) => {
         MINIMUM_CONTRAST,
     );
 });
+
+test.each(CATEGORY_COLORS)(
+    'a %s category tag has the contrast its colours were chosen for',
+    (color) => {
+        expect(
+            contrast(
+                light,
+                `category-${color}-foreground`,
+                `category-${color}`,
+            ),
+        ).toBeGreaterThanOrEqual(MINIMUM_CATEGORY_CONTRAST);
+    },
+);
 
 // Dark mode falls back to the light value of anything it does not declare, as it does in the browser.
 const dark = { ...light, ...declarationsIn('.dark') };

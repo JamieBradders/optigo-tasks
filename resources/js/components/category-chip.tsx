@@ -1,46 +1,46 @@
 import { cn } from '@/lib/utils';
 import type { Category, CategoryColor } from '@/types';
 
-/** Each palette colour's classes: its chip, a tinted background with readable text in light and dark mode, and its solid swatch. */
+/** Each palette colour's classes: its chip, a soft background with dark text of the same hue, and its solid swatch. */
 const COLOR_CLASSES: Record<CategoryColor, { chip: string; swatch: string }> = {
     red: {
-        chip: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200',
+        chip: 'bg-category-red text-category-red-foreground',
         swatch: 'bg-red-500',
     },
     orange: {
-        chip: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-200',
+        chip: 'bg-category-orange text-category-orange-foreground',
         swatch: 'bg-orange-500',
     },
     amber: {
-        chip: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+        chip: 'bg-category-amber text-category-amber-foreground',
         swatch: 'bg-amber-500',
     },
     green: {
-        chip: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-200',
+        chip: 'bg-category-green text-category-green-foreground',
         swatch: 'bg-green-500',
     },
     teal: {
-        chip: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
+        chip: 'bg-category-teal text-category-teal-foreground',
         swatch: 'bg-teal-500',
     },
     sky: {
-        chip: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+        chip: 'bg-category-sky text-category-sky-foreground',
         swatch: 'bg-sky-500',
     },
     blue: {
-        chip: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200',
+        chip: 'bg-category-blue text-category-blue-foreground',
         swatch: 'bg-blue-500',
     },
     violet: {
-        chip: 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200',
+        chip: 'bg-category-violet text-category-violet-foreground',
         swatch: 'bg-violet-500',
     },
     pink: {
-        chip: 'bg-pink-100 text-pink-800 dark:bg-pink-500/20 dark:text-pink-200',
+        chip: 'bg-category-pink text-category-pink-foreground',
         swatch: 'bg-pink-500',
     },
     gray: {
-        chip: 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-200',
+        chip: 'bg-category-gray text-category-gray-foreground',
         swatch: 'bg-gray-500',
     },
 };
@@ -79,8 +79,9 @@ export function CategoryChip({
 }) {
     return (
         <span
+            data-slot="category-chip"
             className={cn(
-                'inline-flex max-w-full items-center rounded-md px-1.5 py-0.5 text-xs font-medium',
+                'inline-flex h-5 max-w-full items-center rounded-sm px-1.75 text-xs font-medium',
                 COLOR_CLASSES[category.color].chip,
                 className,
             )}
@@ -101,7 +102,7 @@ export function CategoryChips({
     className?: string;
 }) {
     return (
-        <span className={cn('flex flex-wrap gap-1', className)}>
+        <span className={cn('flex min-w-0 flex-wrap gap-1', className)}>
             {categories.map((category) => (
                 <CategoryChip key={category.id} category={category} />
             ))}

@@ -13,12 +13,6 @@ function newTaskRow(Status $status, string $name): string
     return columnSelector($status)." button[aria-label=\"New task in {$name}\"]";
 }
 
-/** A selector for a Status's column, which is the area that accepts a dropped card. */
-function columnSelector(Status $status): string
-{
-    return "[data-slot=\"kanban-column\"][data-value=\"{$status->value}\"]";
-}
-
 /** A selector for the tinted panel drawn in a Status's column. */
 function panelSelector(Status $status): string
 {
@@ -39,12 +33,6 @@ function addTasks(Status $status, string ...$titles): void
 function titlesIn(Status $status): string
 {
     return "Array.from(document.querySelectorAll('".columnSelector($status)." [data-slot=\"card\"] a')).map((title) => title.innerText).join()";
-}
-
-/** A script that reads one of the first matching element's computed styles. */
-function styleOf(string $selector, string $property): string
-{
-    return 'getComputedStyle('.element($selector).").{$property}";
 }
 
 /** A script that drags the first card in a column by mouse, and drops it a distance above the bottom of another column. */

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Status;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,4 +69,16 @@ function element(string $selector): string
 function measure(string $selector, string $dimension): string
 {
     return element($selector).".getBoundingClientRect().{$dimension}";
+}
+
+/** A script that reads one of the first matching element's computed styles. */
+function styleOf(string $selector, string $property): string
+{
+    return 'getComputedStyle('.element($selector).").{$property}";
+}
+
+/** A selector for a Status's column, which is the area that accepts a dropped card. */
+function columnSelector(Status $status): string
+{
+    return "[data-slot=\"kanban-column\"][data-value=\"{$status->value}\"]";
 }

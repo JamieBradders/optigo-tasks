@@ -100,7 +100,8 @@
     --sidebar-border: #eaeae7;
     --sidebar-ring: #3b78c4;
 
-    /* Buttons, dates, avatars */
+    /* Cards, buttons, dates, avatars */
+    --card-hovered: #fcfcfb;
     --primary-hovered: #42423f;
     --primary-idle: #75746f;
     --separator: #a3a29d;
@@ -129,6 +130,28 @@
     --status-done-foreground: #2a5b3d;
     --status-done-dot: #5e9f78;
     --status-done-column: #f5faf6;
+
+    /* Category tags */
+    --category-red: #fae5e4;
+    --category-red-foreground: #8a3230;
+    --category-orange: #fae7d9;
+    --category-orange-foreground: #85451a;
+    --category-amber: #f9efd2;
+    --category-amber-foreground: #6b5012;
+    --category-green: #dbecdf;
+    --category-green-foreground: #2a5b3d;
+    --category-teal: #d6ece9;
+    --category-teal-foreground: #1f5a55;
+    --category-sky: #daedf5;
+    --category-sky-foreground: #1f556f;
+    --category-blue: #d9e7f5;
+    --category-blue-foreground: #24527e;
+    --category-violet: #e8e1f1;
+    --category-violet-foreground: #59407a;
+    --category-pink: #f8e3ec;
+    --category-pink-foreground: #86324f;
+    --category-gray: #e7e6e2;
+    --category-gray-foreground: #55544f;
 
     /* Shadows, which draw the edges of cards and dialogs as well as lifting them */
     --elevation-card:
@@ -174,6 +197,7 @@
     --sidebar-ring: oklch(0.439 0 0);
 
     /* No dark theme has been designed. These keep what the light theme adds readable, using the greys above. */
+    --card-hovered: oklch(0.145 0 0);
     --primary-hovered: oklch(0.87 0 0);
     --primary-idle: oklch(0.708 0 0);
     --separator: oklch(0.556 0 0);
@@ -205,6 +229,28 @@
     --status-done-dot: oklch(0.708 0 0);
     --status-done-column: oklch(0.205 0 0);
 
+    /* Category tags keep the dark colours they had before the light theme was designed. */
+    --category-red: oklch(0.637 0.237 25.331 / 0.2);
+    --category-red-foreground: oklch(0.885 0.062 18.334);
+    --category-orange: oklch(0.705 0.213 47.604 / 0.2);
+    --category-orange-foreground: oklch(0.901 0.076 70.697);
+    --category-amber: oklch(0.769 0.188 70.08 / 0.2);
+    --category-amber-foreground: oklch(0.924 0.12 95.746);
+    --category-green: oklch(0.723 0.219 149.579 / 0.2);
+    --category-green-foreground: oklch(0.925 0.084 155.995);
+    --category-teal: oklch(0.704 0.14 182.503 / 0.2);
+    --category-teal-foreground: oklch(0.91 0.096 180.426);
+    --category-sky: oklch(0.685 0.169 237.323 / 0.2);
+    --category-sky-foreground: oklch(0.901 0.058 230.902);
+    --category-blue: oklch(0.623 0.214 259.815 / 0.2);
+    --category-blue-foreground: oklch(0.882 0.059 254.128);
+    --category-violet: oklch(0.606 0.25 292.717 / 0.2);
+    --category-violet-foreground: oklch(0.894 0.057 293.283);
+    --category-pink: oklch(0.656 0.241 354.308 / 0.2);
+    --category-pink-foreground: oklch(0.899 0.061 343.231);
+    --category-gray: oklch(0.551 0.027 264.364 / 0.2);
+    --category-gray-foreground: oklch(0.928 0.006 264.531);
+
     --elevation-card:
         0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4);
     --elevation-card-hovered:
@@ -214,6 +260,7 @@
 }
 
 @theme inline {
+    --color-card-hovered: var(--card-hovered);
     --color-primary-hovered: var(--primary-hovered);
     --color-primary-idle: var(--primary-idle);
     --color-separator: var(--separator);
@@ -241,6 +288,27 @@
     --color-status-done-foreground: var(--status-done-foreground);
     --color-status-done-dot: var(--status-done-dot);
     --color-status-done-column: var(--status-done-column);
+
+    --color-category-red: var(--category-red);
+    --color-category-red-foreground: var(--category-red-foreground);
+    --color-category-orange: var(--category-orange);
+    --color-category-orange-foreground: var(--category-orange-foreground);
+    --color-category-amber: var(--category-amber);
+    --color-category-amber-foreground: var(--category-amber-foreground);
+    --color-category-green: var(--category-green);
+    --color-category-green-foreground: var(--category-green-foreground);
+    --color-category-teal: var(--category-teal);
+    --color-category-teal-foreground: var(--category-teal-foreground);
+    --color-category-sky: var(--category-sky);
+    --color-category-sky-foreground: var(--category-sky-foreground);
+    --color-category-blue: var(--category-blue);
+    --color-category-blue-foreground: var(--category-blue-foreground);
+    --color-category-violet: var(--category-violet);
+    --color-category-violet-foreground: var(--category-violet-foreground);
+    --color-category-pink: var(--category-pink);
+    --color-category-pink-foreground: var(--category-pink-foreground);
+    --color-category-gray: var(--category-gray);
+    --color-category-gray-foreground: var(--category-gray-foreground);
 
     --shadow-card: var(--elevation-card);
     --shadow-card-hovered: var(--elevation-card-hovered);

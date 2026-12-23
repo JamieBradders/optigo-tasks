@@ -18,11 +18,11 @@ import type {
     TasksByStatus,
 } from '@/types';
 
-/** The most avatars a card shows side by side, counting the "+N" that stands in for the rest. */
+/** The most avatars a card shows side by side, before the "+N" that stands in for the rest. */
 const MAX_CARD_AVATARS = 3;
 
 /**
- * A Task's Assignees as overlapping avatars on its card. When there are more than fit, the last place shows how many more there are.
+ * A Task's Assignees as overlapping avatars on its card. When there are more than fit, a "+N" after them says how many more.
  * It is hidden from screen readers, because the card's label names the Assignees.
  */
 export function AssigneeAvatars({
@@ -32,24 +32,25 @@ export function AssigneeAvatars({
     assignees: ProjectMember[];
     className?: string;
 }) {
-    const visibleAssignees =
-        assignees.length > MAX_CARD_AVATARS
-            ? assignees.slice(0, MAX_CARD_AVATARS - 1)
-            : assignees;
+    const visibleAssignees = assignees.slice(0, MAX_CARD_AVATARS);
     const hiddenCount = assignees.length - visibleAssignees.length;
 
     return (
-        <div className={cn('flex -space-x-1.5', className)} aria-hidden>
+        <div
+            data-slot="assignee-avatars"
+            className={cn('flex -space-x-1', className)}
+            aria-hidden
+        >
             {visibleAssignees.map((assignee) => (
                 <UserAvatar
                     key={assignee.id}
                     name={assignee.name}
-                    className="size-6 text-[10px] ring-2 ring-card"
+                    className="size-5.5 text-[10px] ring-1 ring-card"
                 />
             ))}
 
             {hiddenCount > 0 && (
-                <span className="flex size-6 items-center justify-center rounded-full bg-avatar text-[10px] font-semibold text-avatar-foreground tabular-nums ring-2 ring-card">
+                <span className="relative flex size-5.5 items-center justify-center rounded-full bg-avatar text-[10px] font-semibold text-avatar-foreground tabular-nums ring-1 ring-card">
                     +{hiddenCount}
                 </span>
             )}

@@ -34,7 +34,6 @@ import { StatusPill } from '@/components/status-pill';
 import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
     Tooltip,
     TooltipContent,
@@ -412,7 +411,7 @@ function StatusColumn({
                             key={task.id}
                             value={String(task.id)}
                             aria-label={taskCardLabel(task)}
-                            className="rounded-lg"
+                            className="rounded-[7px]"
                             asChild
                         >
                             <KanbanItemHandle>
@@ -480,9 +479,14 @@ function keepKeyFromStartingDrag(
  * opens it, while dragging the card still moves it.
  */
 function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
+    const titleClasses = 'text-sm leading-[1.45] font-medium break-words';
+
     return (
-        <Card className="relative gap-1 rounded-lg px-3 py-2.5 shadow-xs">
-            <span className="text-xs text-muted-foreground tabular-nums">
+        <div
+            data-slot="card"
+            className="relative flex flex-col gap-0.75 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card hover:bg-card-hovered hover:shadow-card-hovered"
+        >
+            <span className="text-xs leading-4.5 text-muted-foreground">
                 {task.identifier}
             </span>
 
@@ -494,25 +498,36 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
                     preserveState
                     draggable={false}
                     onKeyDown={keepKeyFromStartingDrag}
-                    className="text-sm break-words outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-1 focus-visible:after:outline-ring"
+                    className={cn(
+                        titleClasses,
+                        'outline-none after:absolute after:inset-0 after:rounded-[7px] focus-visible:after:outline-2 focus-visible:after:outline-offset-1 focus-visible:after:outline-ring',
+                    )}
                 >
                     {task.title}
                 </Link>
             ) : (
-                <span className="text-sm break-words">{task.title}</span>
+                <span className={titleClasses}>{task.title}</span>
             )}
 
-            {task.categories.length > 0 && (
-                <CategoryChips categories={task.categories} className="mt-1" />
-            )}
+            {(task.categories.length > 0 || task.assignees.length > 0) && (
+                <div className="mt-1.5 flex items-end gap-2">
+                    {task.categories.length > 0 && (
+                        <CategoryChips
+                            categories={task.categories}
+                            className="min-h-5.5 content-center"
+                        />
+                    )}
 
-            {task.assignees.length > 0 && (
-                <AssigneeAvatars
-                    assignees={task.assignees}
-                    className="justify-end"
-                />
+                    {task.assignees.length > 0 && (
+                        <AssigneeAvatars
+                            assignees={task.assignees}
+                            // Avatars are positioned, so they would sit above the title's stretched link and take its clicks.
+                            className="pointer-events-none ml-auto shrink-0"
+                        />
+                    )}
+                </div>
             )}
-        </Card>
+        </div>
     );
 }
 

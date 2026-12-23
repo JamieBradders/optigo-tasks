@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import type { ProjectMember } from '@/types';
 import '@/components/block-editor/style.css';
 import '@/components/extensions/mention/style.css';
+import '@/components/rich-text.css';
 
 /**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
@@ -131,5 +132,10 @@ export function RichTextEditor({
     editor: Editor | null;
     className?: string;
 }) {
-    return <BlockEditor editor={editor} className={cn('text-sm', className)} />;
+    return (
+        <BlockEditor
+            editor={editor}
+            className={cn('text-sm/[1.6]', className)}
+        />
+    );
 }

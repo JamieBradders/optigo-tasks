@@ -2,6 +2,7 @@
 
 use App\Enums\Status;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -47,6 +48,9 @@ expect()->extend('toBeOne', function () {
 |
 */
 
+/** A selector for the open dialog. */
+const DIALOG = '[role="dialog"]';
+
 /** Sign in as the Owner of two Projects, and return the URL of the first one's board. */
 function boardUrl(string $projectName = 'Optigo'): string
 {
@@ -81,4 +85,26 @@ function styleOf(string $selector, string $property): string
 function columnSelector(Status $status): string
 {
     return "[data-slot=\"kanban-column\"][data-value=\"{$status->value}\"]";
+}
+
+/** Add a Task to a board made by boardUrl(), and return it. */
+function dialogTask(array $attributes = []): Task
+{
+    boardUrl();
+
+    return Task::factory()
+        ->for(Project::query()->where('key', 'LONG')->sole())
+        ->create(['title' => 'Paint the shed', 'status' => Status::Todo, ...$attributes]);
+}
+
+/** The URL that opens a Task's dialog directly. */
+function dialogUrl(Task $task): string
+{
+    return route('projects.tasks.show', [$task->project, $task]);
+}
+
+/** A script that presses a key wherever focus is. */
+function pressKey(string $key): string
+{
+    return "() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '{$key}', bubbles: true, cancelable: true })); }";
 }

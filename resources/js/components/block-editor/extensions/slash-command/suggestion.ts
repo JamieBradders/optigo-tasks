@@ -218,7 +218,10 @@ export const getSlashCommandSuggestion = (
           if (component.element instanceof HTMLElement) {
             component.element.style.position = "absolute";
             component.element.style.zIndex = "100";
-            document.body.append(component.element);
+            // Outside a modal dialog the menu could not be clicked, so it is mounted inside the one the editor is in, if any.
+            const container =
+              props.editor.view.dom.closest('[role="dialog"]') ?? document.body;
+            container.append(component.element);
             const { element } = component;
             stopAutoUpdate = autoUpdate(
               getVirtualElement(props.editor),

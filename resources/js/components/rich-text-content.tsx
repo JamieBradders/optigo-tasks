@@ -3,6 +3,7 @@ import { markdownToDocument, richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
 import '@/components/extensions/mention/style.css';
 import '@/components/static-renderer/style.css';
+import '@/components/rich-text.css';
 
 const extensions = richTextExtensions();
 
@@ -18,7 +19,7 @@ export function RichTextContent({
         <StaticRenderer
             content={markdownToDocument(markdown)}
             extensions={extensions}
-            className={cn('text-sm', className)}
+            className={cn('text-sm/normal', className)}
         />
     );
 }

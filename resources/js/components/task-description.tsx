@@ -4,6 +4,7 @@ import type { MouseEvent, Ref } from 'react';
 import { useImperativeHandle, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
+import { EditorActions, EditorBox } from '@/components/editor-box';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import {
@@ -14,12 +15,22 @@ import {
 } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
 import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
+import { cn } from '@/lib/utils';
 import type { ProjectMember, ProjectSummary, TaskDetail } from '@/types';
 
 /** Lets the Task dialog hand Esc to the description while it is being edited, rather than closing. */
 export type TaskDescriptionEditorHandle = {
     handleEscapeKeyDown: (event: globalThis.KeyboardEvent) => void;
 };
+
+/** The size of the description's text, which is the same when reading and editing. */
+const TEXT_SIZE = 'text-[15px]/[1.65]';
+
+/**
+ * The space around the description while it is read. It is as wide as the editor's box and its border, so the text does not move when
+ * editing starts.
+ */
+const READING_SPACE = '-mx-3.5 -mb-2 rounded-lg px-3.5 py-2.25';
 
 /**
  * The Task's description: rendered read-only until a Member chooses to edit it, then in the block editor. It loads and saves Markdown.
@@ -45,20 +56,21 @@ export function TaskDescription({
     };
 
     return (
-        <section
-            aria-labelledby="task-description-heading"
-            className="grid gap-2"
-        >
+        <section aria-labelledby="task-description-heading">
             <div className="flex min-h-8 items-center justify-between">
                 <h3
                     id="task-description-heading"
-                    className="text-sm font-medium"
+                    className="text-sm font-semibold"
                 >
                     Description
                 </h3>
 
                 {!isEditing && task.description !== null && (
-                    <Button variant="ghost" onClick={() => setIsEditing(true)}>
+                    <Button
+                        variant="ghost"
+                        className="-mr-2.5 text-muted-foreground"
+                        onClick={() => setIsEditing(true)}
+                    >
                         <Pencil />
                         Edit
                     </Button>
@@ -76,15 +88,25 @@ export function TaskDescription({
             ) : task.description !== null ? (
                 <div
                     onClick={editOnClick}
-                    className="-mx-2 cursor-text rounded-md px-2 py-2 hover:bg-muted/50"
+                    className={cn(
+                        READING_SPACE,
+                        'cursor-text hover:bg-muted/50',
+                    )}
                 >
-                    <RichTextContent markdown={task.description} />
+                    <RichTextContent
+                        markdown={task.description}
+                        className={TEXT_SIZE}
+                    />
                 </div>
             ) : (
                 <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="-mx-2 rounded-md px-2 py-2 text-left text-sm text-muted-foreground transition-[background-color] hover:bg-muted/50"
+                    className={cn(
+                        READING_SPACE,
+                        TEXT_SIZE,
+                        'block w-[calc(100%+1.75rem)] text-left text-muted-foreground transition-[background-color] hover:bg-muted/50',
+                    )}
                 >
                     Add a description…
                 </button>
@@ -170,23 +192,28 @@ function TaskDescriptionEditor({
     };
 
     return (
-        <div className="grid gap-2">
-            {/* The editor keeps a gutter on its left for the drag handle and add-block button. It hangs in the dialog's margin, so the text
-                lines up with the read-only description. */}
-            <div className="-ml-8">
-                <RichTextEditor editor={editor} />
-            </div>
+        <>
+            <EditorBox className="-mx-3.5">
+                {/* The editor keeps a gutter on its left for the drag handle and add-block button. It hangs over the box's border and into
+                    the dialog's margin, so moving the pointer to them never leaves the editor. In a wide dialog they sit clear of the box. */}
+                <RichTextEditor
+                    editor={editor}
+                    className={cn(
+                        TEXT_SIZE,
+                        '[&_.block-editor-content]:-ml-6.75 [&_.block-editor-content]:w-auto sm:[&_.block-editor-content]:-ml-10.25 sm:[&_.drag-handle]:-translate-x-4',
+                        '[&_.ProseMirror]:min-h-24! [&_.ProseMirror]:py-2! [&_.ProseMirror]:pr-3.25! [&_.ProseMirror]:pl-10! sm:[&_.ProseMirror]:pl-13.5!',
+                    )}
+                />
 
-            <InputError message={error} />
+                <EditorActions
+                    canSave={!isUploading}
+                    isSaving={isSaving}
+                    onSave={save}
+                    onCancel={onDone}
+                />
+            </EditorBox>
 
-            <div className="flex gap-2">
-                <Button onClick={save} disabled={isSaving || isUploading}>
-                    Save
-                </Button>
-                <Button variant="ghost" onClick={onDone} disabled={isSaving}>
-                    Cancel
-                </Button>
-            </div>
-        </div>
+            <InputError message={error} className="mt-2" />
+        </>
     );
 }

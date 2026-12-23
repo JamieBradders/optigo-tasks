@@ -3,36 +3,12 @@
 use App\Enums\CategoryColor;
 use App\Enums\Status;
 use App\Models\Category;
-use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 
-const DIALOG = '[role="dialog"]';
 const DIALOG_FOOTER = '[role="dialog"] [data-slot="dialog-footer"]';
 const STATUS_OPTIONS = 'Array.from(document.querySelectorAll("[role=option]"))';
 const ACTIVE_TEXT = 'document.activeElement.innerText';
-
-/** Add a Task to a board made by boardUrl(), and return it. */
-function dialogTask(array $attributes = []): Task
-{
-    boardUrl();
-
-    return Task::factory()
-        ->for(Project::query()->where('key', 'LONG')->sole())
-        ->create(['title' => 'Paint the shed', 'status' => Status::Todo, ...$attributes]);
-}
-
-/** The URL that opens a Task's dialog directly. */
-function dialogUrl(Task $task): string
-{
-    return route('projects.tasks.show', [$task->project, $task]);
-}
-
-/** A script that presses a key wherever focus is. */
-function pressKey(string $key): string
-{
-    return "() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '{$key}', bubbles: true, cancelable: true })); }";
-}
 
 /** A script that clicks the dialog footer's button with this name, a number of times in a row. */
 function clickInFooter(string $name, int $times = 1): string

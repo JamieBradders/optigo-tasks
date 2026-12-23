@@ -1,0 +1,99 @@
+/*
+ * How rich text looks, both when it is read and when it is edited. The editor and the read-only renderer each bring a copy of editorcn's
+ * "block" styles, and those differ for code. These rules, which outrank both copies by repeating a class, keep the two the same, so text
+ * does not move when editing starts. Sizes are relative to the text around them: 15px in a description, where headings are 19px.
+ */
+
+/* Tiptap wraps and shapes text this way in the editor. */
+.editorcn-content.editorcn-content[data-preset='block'] {
+    overflow-wrap: break-word;
+    white-space: break-spaces;
+    font-variant-ligatures: none;
+    font-feature-settings: 'liga' 0;
+}
+
+.editorcn-content.editorcn-content[data-preset='block']
+    :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1em 0 0.25em;
+    font-size: calc(19em / 15);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] p {
+    margin: 0.5em 0;
+    line-height: inherit;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] li p {
+    margin: 0;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] :is(ul, ol) {
+    margin: 0.5em 0;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] li :is(ul, ol) {
+    margin: 0;
+}
+
+/* Centre a checkbox on the first line of its text. */
+.editorcn-content.editorcn-content[data-preset='block']
+    ul[data-type='taskList']
+    li
+    > label {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+    margin-top: 0;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] blockquote {
+    margin: 0.75em 0;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] code {
+    background: var(--accent);
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] pre {
+    margin: 0.75em 0;
+    padding: 0.75rem 1rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--muted);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    line-height: 1.6;
+    tab-size: 4;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] pre code {
+    background: none;
+    font-size: inherit;
+}
+
+.editorcn-content.editorcn-content[data-preset='block'] img {
+    margin: 0.75em 0;
+}
+
+/* The box around the text, or the space above it, sets where it starts and ends. */
+.editorcn-content.rte-static-renderer[data-preset='block'][data-preset]
+    > :first-child,
+.editorcn-content.editorcn-content[data-preset='block']
+    .ProseMirror
+    > :first-child {
+    margin-top: 0;
+}
+
+.editorcn-content.rte-static-renderer[data-preset='block'][data-preset]
+    > :last-child,
+.editorcn-content.editorcn-content[data-preset='block']
+    .ProseMirror
+    > :last-child {
+    margin-bottom: 0;
+}

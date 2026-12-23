@@ -1,12 +1,14 @@
 import { router, usePage } from '@inertiajs/react';
+import { isNodeEmpty } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
+import { ArrowUp, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import CommentController from '@/actions/App/Http/Controllers/CommentController';
 import { BubbleMenu } from '@/components/block-editor';
+import { EditorActions, EditorBox } from '@/components/editor-box';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import {
@@ -38,7 +40,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
-import { modifierKeyLabel } from '@/lib/utils';
+import { cn, modifierKeyLabel } from '@/lib/utils';
 import type {
     ProjectMember,
     ProjectSummary,
@@ -47,6 +49,10 @@ import type {
 } from '@/types';
 import '@/components/block-editor/style.css';
 import '@/components/extensions/mention/style.css';
+import '@/components/rich-text.css';
+
+/** The size of a Comment's author avatar, and of the current user's beside the box for a new one. */
+const AVATAR_SIZE = 'size-6.5 text-[10px]';
 
 /**
  * Whether a key press came from inside a Comment editor that should keep Esc to itself, rather than letting it close the Task dialog: one
@@ -59,6 +65,11 @@ export function isEscapeKeptByCommentEditor(event: Event): boolean {
             '[data-comment-editor][data-keeps-escape="true"]',
         ) !== null
     );
+}
+
+/** Whether a Comment has nothing in it to send: no images, and no text but spaces and line breaks, which the server would refuse. */
+function isBlank(editor: Editor): boolean {
+    return isNodeEmpty(editor.state.doc, { ignoreWhitespace: true });
 }
 
 /**
@@ -77,11 +88,8 @@ export function TaskComments({
     comments: TaskComment[];
 }) {
     return (
-        <section
-            aria-labelledby="task-comments-heading"
-            className="grid gap-4 border-t pt-5"
-        >
-            <h3 id="task-comments-heading" className="text-sm font-medium">
+        <section aria-labelledby="task-comments-heading" className="grid gap-4">
+            <h3 id="task-comments-heading" className="text-sm font-semibold">
                 Comments
             </h3>
 
@@ -120,18 +128,18 @@ function CommentItem({
     const authorName = comment.author?.name ?? 'Deleted user';
 
     return (
-        <li className="group flex gap-3">
-            <UserAvatar name={authorName} />
+        <li className="group flex gap-2.5">
+            <UserAvatar name={authorName} className={AVATAR_SIZE} />
 
-            <div className="grid min-w-0 flex-1 gap-1">
-                <div className="flex min-h-7 items-center gap-2 text-sm">
-                    <span className="truncate font-medium">{authorName}</span>
+            <div className="grid min-w-0 flex-1 gap-0.5">
+                <div className="flex h-5 items-center gap-2 text-sm">
+                    <span className="truncate font-semibold">{authorName}</span>
 
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <time
                                 dateTime={comment.created_at}
-                                className="shrink-0 text-xs text-muted-foreground"
+                                className="shrink-0 text-[13px] text-muted-foreground"
                             >
                                 {comment.created_at_diff}
                             </time>
@@ -145,7 +153,7 @@ function CommentItem({
                     </Tooltip>
 
                     {comment.is_edited && (
-                        <span className="shrink-0 text-xs text-muted-foreground">
+                        <span className="shrink-0 text-[13px] text-muted-foreground">
                             · edited
                         </span>
                     )}
@@ -169,10 +177,7 @@ function CommentItem({
                         onDone={() => setIsEditing(false)}
                     />
                 ) : (
-                    <RichTextContent
-                        markdown={comment.body}
-                        className="break-words"
-                    />
+                    <RichTextContent markdown={comment.body} />
                 )}
             </div>
 
@@ -252,7 +257,7 @@ function NewComment({
     const post = (): void => {
         if (
             editor === null ||
-            editor.isEmpty ||
+            isBlank(editor) ||
             isPosting ||
             isUploadingImages(editor)
         ) {
@@ -286,17 +291,26 @@ function NewComment({
     };
 
     return (
-        <div className="flex gap-3">
-            <UserAvatar name={auth.user.name} />
+        <div className="flex gap-2.5">
+            {/* Level with the first line, wherever the box grows to. */}
+            <UserAvatar
+                name={auth.user.name}
+                className={cn(AVATAR_SIZE, 'mt-2')}
+            />
 
             <CommentEditor
                 editor={editor}
-                submitLabel="Comment"
-                isSubmitting={isPosting}
                 error={error}
-                onSubmit={post}
                 className="min-w-0 flex-1"
-            />
+                boxClassName="flex items-end"
+            >
+                {({ canSubmit }) => (
+                    <SendButton
+                        canSend={canSubmit && !isPosting}
+                        onSend={post}
+                    />
+                )}
+            </CommentEditor>
         </div>
     );
 }
@@ -327,7 +341,7 @@ function EditComment({
     const save = (): void => {
         if (
             editor === null ||
-            editor.isEmpty ||
+            isBlank(editor) ||
             isSaving ||
             isUploadingImages(editor)
         ) {
@@ -371,12 +385,59 @@ function EditComment({
     return (
         <CommentEditor
             editor={editor}
-            submitLabel="Save"
-            isSubmitting={isSaving}
             error={error}
-            onSubmit={save}
             onCancel={onDone}
-        />
+            className="mt-1.5"
+        >
+            {({ canSubmit }) => (
+                <EditorActions
+                    canSave={canSubmit}
+                    isSaving={isSaving}
+                    onSave={save}
+                    onCancel={onDone}
+                />
+            )}
+        </CommentEditor>
+    );
+}
+
+/**
+ * The arrow that sends a new Comment. While there is nothing to send it is grey and does nothing, but can still be hovered or focused to
+ * learn the shortcut, and keeps focus after sending.
+ */
+function SendButton({
+    canSend,
+    onSend,
+}: {
+    canSend: boolean;
+    onSend: () => void;
+}) {
+    return (
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    size="icon"
+                    aria-label="Send comment"
+                    aria-keyshortcuts="Meta+Enter Control+Enter"
+                    aria-disabled={!canSend}
+                    onClick={() => {
+                        if (canSend) {
+                            onSend();
+                        }
+                    }}
+                    className="m-1.25 size-7.5 shrink-0 aria-disabled:cursor-default aria-disabled:bg-primary-idle"
+                >
+                    <ArrowUp />
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent className="flex items-center gap-2">
+                Send comment
+                <KbdGroup>
+                    <Kbd>{modifierKeyLabel()}</Kbd>
+                    <Kbd>Enter</Kbd>
+                </KbdGroup>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -426,33 +487,31 @@ function useCommentEditor({
 }
 
 /**
- * The comment box: the editor, with a bubble menu for formatting selected text, and the buttons below it. Esc cancels an edit, and
- * leaves a draft new Comment by moving focus out of the editor.
+ * The comment box: the editor, which is one line until text is added, with a bubble menu for formatting selected text. Its buttons are
+ * told whether there is a Comment to submit. Esc cancels an edit, and leaves a draft new Comment by moving focus out of the editor.
  */
 function CommentEditor({
     editor,
-    submitLabel,
-    isSubmitting,
     error,
-    onSubmit,
     onCancel,
     className,
+    boxClassName,
+    children,
 }: {
     editor: Editor | null;
-    submitLabel: string;
-    isSubmitting: boolean;
     error?: string;
-    onSubmit: () => void;
     onCancel?: () => void;
     className?: string;
+    boxClassName?: string;
+    children: (state: { canSubmit: boolean }) => ReactNode;
 }) {
     const isEmpty =
         useEditorState({
             editor,
-            selector: ({ editor: current }) => current?.isEmpty ?? true,
+            selector: ({ editor: current }) =>
+                current === null || isBlank(current),
         }) ?? true;
     const isUploading = useIsUploadingImages(editor);
-    const modifierKey = modifierKeyLabel();
 
     const handleEscape = (event: KeyboardEvent<HTMLDivElement>): void => {
         const isInBubbleMenu =
@@ -483,39 +542,17 @@ function CommentEditor({
             onKeyDownCapture={handleEscape}
             className={className}
         >
-            <div className="rounded-lg border border-input bg-background transition-[color,box-shadow] focus-within:border-ring focus-within:ring-1 focus-within:ring-ring">
+            <EditorBox className={boxClassName}>
                 {editor !== null && <BubbleMenu editor={editor} />}
 
                 <EditorContent
                     editor={editor}
                     data-preset="block"
-                    className="block-editor-content editorcn-content text-sm [&_.ProseMirror]:min-h-16! [&_.ProseMirror]:px-3! [&_.ProseMirror]:py-2!"
+                    className="block-editor-content editorcn-content min-w-0 flex-1 text-sm/normal [&_.ProseMirror]:min-h-0! [&_.ProseMirror]:px-3! [&_.ProseMirror]:py-[9.5px]!"
                 />
 
-                <div className="flex items-center justify-end gap-2 px-2 pb-2">
-                    <KbdGroup className="hidden text-muted-foreground sm:inline-flex">
-                        <Kbd>{modifierKey}</Kbd>
-                        <Kbd>Enter</Kbd>
-                    </KbdGroup>
-
-                    {onCancel !== undefined && (
-                        <Button
-                            variant="ghost"
-                            onClick={onCancel}
-                            disabled={isSubmitting}
-                        >
-                            Cancel
-                        </Button>
-                    )}
-
-                    <Button
-                        onClick={onSubmit}
-                        disabled={isEmpty || isSubmitting || isUploading}
-                    >
-                        {submitLabel}
-                    </Button>
-                </div>
-            </div>
+                {children({ canSubmit: !isEmpty && !isUploading })}
+            </EditorBox>
 
             <InputError message={error} className="mt-2" />
         </div>

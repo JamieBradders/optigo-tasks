@@ -10,8 +10,11 @@ export type ProjectMember = {
     name: string;
 };
 
+/** A Status, as the server names it. */
+export type StatusValue = 'backlog' | 'todo' | 'in_progress' | 'done';
+
 export type StatusOption = {
-    value: string;
+    value: StatusValue;
     label: string;
 };
 

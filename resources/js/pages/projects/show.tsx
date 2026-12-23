@@ -1,7 +1,13 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { Plus, Tag } from 'lucide-react';
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import type {
+    FocusEvent,
+    FormEvent,
+    KeyboardEvent,
+    MouseEvent,
+    ReactNode,
+} from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import DoneColumnController from '@/actions/App/Http/Controllers/DoneColumnController';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
@@ -24,14 +30,19 @@ import {
     isCreateTaskShortcut,
 } from '@/components/create-task-dialog';
 import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
+import { StatusPill } from '@/components/status-pill';
 import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { placeTask } from '@/lib/board';
+import { STATUS_CLASSES } from '@/lib/status';
+import { cn } from '@/lib/utils';
 import { edit } from '@/routes/projects';
 import type {
     BoardTask,
@@ -186,7 +197,7 @@ export default function ShowProject({
                 getItemValue={(task) => String(task.id)}
                 className="flex flex-1 flex-col"
             >
-                <KanbanBoard className="flex h-full flex-1 gap-4 overflow-x-auto px-5 pb-8 sm:px-8">
+                <KanbanBoard className="flex h-full flex-1 gap-3 overflow-x-auto px-5 pb-8 sm:px-8">
                     {statuses.map((status) => (
                         <StatusColumn
                             key={status.value}
@@ -197,10 +208,15 @@ export default function ShowProject({
                             onStartAdding={() =>
                                 setAddingToStatus(status.value)
                             }
-                            onStopAdding={() => setAddingToStatus(null)}
+                            onStopAdding={() =>
+                                // Another column's field may have opened by the time this one closes.
+                                setAddingToStatus((current) =>
+                                    current === status.value ? null : current,
+                                )
+                            }
                             headerAction={
                                 status.value === DONE_STATUS && (
-                                    <ShowAllDoneSwitch
+                                    <ShowAllDoneButton
                                         project={project}
                                         showAllDone={showAllDone}
                                         doneWindowDays={doneWindowDays}
@@ -247,9 +263,9 @@ export default function ShowProject({
 const DONE_STATUS = 'done';
 
 /**
- * The Done column's "Show all" switch. Off, the column shows only recently completed Tasks; the server remembers the choice for the session.
+ * The Done column's "Show all" button. Off, the column shows only recently completed Tasks; the server remembers the choice for the session.
  */
-function ShowAllDoneSwitch({
+function ShowAllDoneButton({
     project,
     showAllDone,
     doneWindowDays,
@@ -267,7 +283,7 @@ function ShowAllDoneSwitch({
             return false;
         };
 
-        // The switch flips at once, and flips back if the change fails; the Done column follows when the server answers.
+        // The button changes at once, and changes back if the change fails; the Done column follows when the server answers.
         router
             .optimistic<{ showAllDone: boolean }>(() => ({
                 showAllDone: showAll,
@@ -287,23 +303,27 @@ function ShowAllDoneSwitch({
     };
 
     return (
-        <div
-            className="flex items-center gap-1.5 pr-1"
-            title={`Include tasks completed more than ${doneWindowDays} days ago`}
-        >
-            <Switch
-                id="show-all-done"
-                size="sm"
-                checked={showAllDone}
-                onCheckedChange={changeShowAllDone}
-            />
-            <Label
-                htmlFor="show-all-done"
-                className="text-xs font-normal text-muted-foreground"
-            >
-                Show all
-            </Label>
-        </div>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn(
+                        'px-2',
+                        STATUS_CLASSES.done.text,
+                        showAllDone &&
+                            'bg-status-done font-medium hover:bg-status-done',
+                    )}
+                    aria-pressed={showAllDone}
+                    onClick={() => changeShowAllDone(!showAllDone)}
+                >
+                    Show all
+                </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+                Include tasks completed more than {doneWindowDays} days ago
+            </TooltipContent>
+        </Tooltip>
     );
 }
 
@@ -324,34 +344,56 @@ function StatusColumn({
     onStopAdding: () => void;
     headerAction?: ReactNode;
 }) {
+    const statusClasses = STATUS_CLASSES[status.value];
+
+    // The column takes the board's full height, so a card can be dropped below the tinted panel, which is only as tall as its contents.
     // Statuses are fixed, so a column gets no KanbanColumnHandle and cannot be dragged.
     return (
         <KanbanColumn
             value={status.value}
             aria-label={status.label}
-            className="w-72 shrink-0 rounded-xl bg-muted/50"
+            className="max-w-80 min-w-0 shrink-0 grow basis-56"
         >
-            <header className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
-                <h2 className="text-sm font-medium">{status.label}</h2>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                    {tasks.length}
-                </span>
-                <div className="ml-auto flex items-center gap-1">
-                    {headerAction}
-
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        aria-label={`Add task to ${status.label}`}
-                        onClick={onStartAdding}
+            <div
+                className={cn(
+                    'flex flex-col gap-2 rounded-[10px] p-2',
+                    statusClasses.column,
+                )}
+            >
+                <header className="flex min-h-7 items-center gap-2 pl-0.5">
+                    <h2 className="flex">
+                        <StatusPill status={status} />
+                    </h2>
+                    <span
+                        className={cn(
+                            'text-[13px] tabular-nums',
+                            statusClasses.text,
+                        )}
                     >
-                        <Plus />
-                    </Button>
-                </div>
-            </header>
+                        {tasks.length}
+                    </span>
+                    <div className="ml-auto flex items-center gap-1">
+                        {headerAction}
 
-            <div className="flex flex-1 flex-col gap-2 px-2 pb-2">
+                        {tasks.length > 0 && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className={cn(
+                                    'size-7',
+                                    statusClasses.text,
+                                    // Keeps its space while the field is open, so "Show all" stays put.
+                                    isAdding && 'invisible',
+                                )}
+                                aria-label={`Add task to ${status.label}`}
+                                onClick={onStartAdding}
+                            >
+                                <Plus />
+                            </Button>
+                        )}
+                    </div>
+                </header>
+
                 {isAdding && (
                     <QuickAddTask
                         project={project}
@@ -360,7 +402,10 @@ function StatusColumn({
                     />
                 )}
 
-                <KanbanColumnContent value={status.value} className="flex-1">
+                <KanbanColumnContent
+                    value={status.value}
+                    className="empty:hidden"
+                >
                     {/* The item and its handle share one element, so the card keyboard focus lands on also takes the drag keys. */}
                     {tasks.map((task) => (
                         <KanbanItem
@@ -381,13 +426,22 @@ function StatusColumn({
                             </KanbanItemHandle>
                         </KanbanItem>
                     ))}
-
-                    {tasks.length === 0 && !isAdding && (
-                        <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                            No tasks
-                        </p>
-                    )}
                 </KanbanColumnContent>
+
+                {!isAdding && (
+                    <Button
+                        variant="ghost"
+                        className={cn(
+                            'justify-start gap-1.5 has-[>svg]:px-2',
+                            statusClasses.text,
+                        )}
+                        aria-label={`New task in ${status.label}`}
+                        onClick={onStartAdding}
+                    >
+                        <Plus />
+                        New task
+                    </Button>
+                )}
             </div>
         </KanbanColumn>
     );
@@ -462,6 +516,9 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
     );
 }
 
+/**
+ * A card at the top of a Status's column for adding Tasks to it by title. It stays open after each one, ready for the next.
+ */
 function QuickAddTask({
     project,
     status,
@@ -473,9 +530,31 @@ function QuickAddTask({
 }) {
     const form = useForm({ title: '', status: status.value });
     const isTitleEmpty = form.data.title.trim() === '';
+    const error = form.errors.title ?? form.errors.status;
+    const errorId = useId();
+    const titleRef = useRef<HTMLInputElement>(null);
+    const isPointerDown = useRef(false);
+
+    useEffect(() => {
+        const trackPointer = (event: PointerEvent): void => {
+            isPointerDown.current = event.type === 'pointerdown';
+        };
+
+        const events = ['pointerdown', 'pointerup', 'pointercancel'] as const;
+
+        events.forEach((type) =>
+            window.addEventListener(type, trackPointer, true),
+        );
+
+        return () =>
+            events.forEach((type) =>
+                window.removeEventListener(type, trackPointer, true),
+            );
+    }, []);
 
     const submit = (event: FormEvent<HTMLFormElement>): void => {
         event.preventDefault();
+        titleRef.current?.focus();
 
         if (form.processing || isTitleEmpty) {
             return;
@@ -487,36 +566,76 @@ function QuickAddTask({
         });
     };
 
-    const closeOnEscape = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const closeOnEscape = (event: KeyboardEvent<HTMLFormElement>): void => {
         if (event.key === 'Escape') {
             event.preventDefault();
             onClose();
         }
     };
 
-    const closeWhenEmpty = (): void => {
-        if (!form.processing && isTitleEmpty) {
+    const closeWhenLeftEmpty = (event: FocusEvent<HTMLFormElement>): void => {
+        const isStillInside = event.currentTarget.contains(event.relatedTarget);
+
+        if (isStillInside || form.processing || !isTitleEmpty) {
+            return;
+        }
+
+        if (!isPointerDown.current) {
             onClose();
+
+            return;
+        }
+
+        // Closing moves the Tasks below up, so it waits for the click that left the field to land on what was pressed.
+        window.addEventListener('pointerup', () => setTimeout(onClose), {
+            once: true,
+        });
+    };
+
+    // Pressing anywhere else on the card, buttons included, leaves focus in the field.
+    const keepFocusInField = (event: MouseEvent<HTMLFormElement>): void => {
+        if (event.target !== titleRef.current) {
+            event.preventDefault();
         }
     };
 
     return (
-        <form onSubmit={submit} className="grid gap-1">
-            <Input
+        <form
+            onSubmit={submit}
+            onKeyDown={closeOnEscape}
+            onBlur={closeWhenLeftEmpty}
+            onMouseDown={keepFocusInField}
+            className="grid gap-2.5 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card"
+        >
+            <input
+                ref={titleRef}
                 value={form.data.title}
                 onChange={(event) => form.setData('title', event.target.value)}
-                onKeyDown={closeOnEscape}
-                onBlur={closeWhenEmpty}
-                placeholder="Task title"
+                placeholder="Task name"
                 aria-label={`New task title in ${status.label}`}
-                aria-invalid={form.errors.title !== undefined}
+                aria-invalid={error !== undefined}
+                aria-describedby={error === undefined ? undefined : errorId}
                 maxLength={255}
                 autoComplete="off"
                 autoFocus
-                className="bg-background"
+                className="w-full bg-transparent py-0.5 text-base font-medium outline-none placeholder:text-muted-foreground md:text-sm"
             />
 
-            <InputError message={form.errors.title ?? form.errors.status} />
+            <InputError id={errorId} message={error} />
+
+            <div className="flex gap-1">
+                <Button type="submit" size="sm">
+                    Add task
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onClose}
+                >
+                    Cancel
+                </Button>
+            </div>
         </form>
     );
 }

@@ -38,7 +38,8 @@ export function NavProjects() {
                             isActive={isProjectActive(project)}
                             tooltip={{ children: project.name }}
                         >
-                            <Link href={show(project)} prefetch>
+                            {/* Not prefetched: the server remembers the last board visited, and never hears of a visit to a prefetched one. */}
+                            <Link href={show(project)}>
                                 <span className="flex size-4 shrink-0 items-center justify-center rounded-sm bg-sidebar-accent text-[9px] font-semibold text-sidebar-accent-foreground">
                                     {project.key[0]}
                                 </span>

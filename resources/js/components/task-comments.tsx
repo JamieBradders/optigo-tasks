@@ -9,7 +9,10 @@ import CommentController from '@/actions/App/Http/Controllers/CommentController'
 import { BubbleMenu } from '@/components/block-editor';
 import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
-import { isSuggestionMenuOpen } from '@/components/rich-text-editor';
+import {
+    isSuggestionMenuOpen,
+    useIsUploadingImages,
+} from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -32,7 +35,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { UserAvatar } from '@/components/user-avatar';
-import { projectImageUploader } from '@/lib/image-uploads';
+import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import { modifierKeyLabel } from '@/lib/utils';
@@ -247,7 +250,12 @@ function NewComment({
     });
 
     const post = (): void => {
-        if (editor === null || editor.isEmpty || isPosting) {
+        if (
+            editor === null ||
+            editor.isEmpty ||
+            isPosting ||
+            isUploadingImages(editor)
+        ) {
             return;
         }
 
@@ -317,7 +325,12 @@ function EditComment({
     });
 
     const save = (): void => {
-        if (editor === null || editor.isEmpty || isSaving) {
+        if (
+            editor === null ||
+            editor.isEmpty ||
+            isSaving ||
+            isUploadingImages(editor)
+        ) {
             return;
         }
 
@@ -438,6 +451,7 @@ function CommentEditor({
             editor,
             selector: ({ editor: current }) => current?.isEmpty ?? true,
         }) ?? true;
+    const isUploading = useIsUploadingImages(editor);
     const modifierKey = modifierKeyLabel();
 
     const handleEscape = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -498,7 +512,7 @@ function CommentEditor({
                     <Button
                         size="sm"
                         onClick={onSubmit}
-                        disabled={isEmpty || isSubmitting}
+                        disabled={isEmpty || isSubmitting || isUploading}
                     >
                         {submitLabel}
                     </Button>

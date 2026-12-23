@@ -114,6 +114,20 @@ test('viewing a board remembers it as the last-visited project', function () {
     expect($user->fresh()->last_visited_project_id)->toBe($project->id);
 });
 
+test('prefetching a board does not remember it as the last-visited project', function () {
+    $user = User::factory()->create();
+    $visitedProject = Project::factory()->for($user, 'owner')->create();
+    $hoveredProject = Project::factory()->for($user, 'owner')->create();
+    $user->lastVisitedProject()->associate($visitedProject)->save();
+
+    $response = $this->actingAs($user)
+        ->withHeader('Purpose', 'prefetch')
+        ->get(route('projects.show', $hoveredProject));
+
+    $response->assertOk();
+    expect($user->fresh()->last_visited_project_id)->toBe($visitedProject->id);
+});
+
 test('non-members get a 404 for the board', function () {
     $user = User::factory()->create();
     $project = Project::factory()->create();

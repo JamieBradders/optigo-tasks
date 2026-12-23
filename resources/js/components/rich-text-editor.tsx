@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core';
-import { useEditor } from '@tiptap/react';
+import { useEditor, useEditorState } from '@tiptap/react';
 import { exitSuggestion } from '@tiptap/suggestion';
 import {
     BlockEditor,
@@ -15,6 +15,7 @@ import {
     isMentionActive,
     mentionPluginKey,
 } from '@/components/extensions/mention';
+import { isUploadingImages } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { richTextExtensions } from '@/lib/rich-text';
 import { cn } from '@/lib/utils';
@@ -58,6 +59,18 @@ export function useRichTextEditor({
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
     });
+}
+
+/**
+ * Whether images are still uploading into the editor, kept up to date, so its save button can be disabled until they are in.
+ */
+export function useIsUploadingImages(editor: Editor | null): boolean {
+    return (
+        useEditorState({
+            editor,
+            selector: ({ editor: current }) => isUploadingImages(current),
+        }) ?? false
+    );
 }
 
 /**

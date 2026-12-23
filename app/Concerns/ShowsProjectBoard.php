@@ -18,13 +18,17 @@ trait ShowsProjectBoard
     use RemembersDoneColumnChoice;
 
     /**
-     * Show the Project's board, with any extra props for the page, and remember it as the user's last-visited Project.
+     * Show the Project's board, with any extra props for the page, and remember it as the user's last-visited Project. A
+     * prefetch is not a visit, so it is not remembered; links to a board must not prefetch it, or opening the prefetched page would go
+     * unremembered too.
      *
      * @param  array<string, mixed>  $props
      */
     protected function showBoard(Request $request, Project $project, array $props = []): Response
     {
-        $request->user()->lastVisitedProject()->associate($project)->save();
+        if (! $request->prefetch()) {
+            $request->user()->lastVisitedProject()->associate($project)->save();
+        }
 
         $showAllDone = $this->showsAllDone($request, $project);
 

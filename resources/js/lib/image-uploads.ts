@@ -8,6 +8,44 @@ import type { ProjectSummary } from '@/types';
 /** Uploads an image file and resolves to the URL it is served from. */
 export type UploadImage = (file: File) => Promise<string>;
 
+/** How many uploads are under way for each editor that has any. */
+const uploadsUnderWay = new WeakMap<Editor, number>();
+
+/**
+ * Whether images are still uploading into the editor. Until they are in the document, saving it would leave them out.
+ */
+export function isUploadingImages(editor: Editor | null): boolean {
+    return editor !== null && (uploadsUnderWay.get(editor) ?? 0) > 0;
+}
+
+/**
+ * Count the editor as uploading images until the given work, which uploads images and inserts them, is finished. An empty transaction
+ * marks each change, so `useEditorState` notices it.
+ */
+export async function trackImageUpload(
+    editor: Editor,
+    uploadAndInsert: () => Promise<void>,
+): Promise<void> {
+    const changeCount = (change: 1 | -1): void => {
+        uploadsUnderWay.set(
+            editor,
+            (uploadsUnderWay.get(editor) ?? 0) + change,
+        );
+
+        if (!editor.isDestroyed) {
+            editor.view.dispatch(editor.state.tr);
+        }
+    };
+
+    changeCount(1);
+
+    try {
+        await uploadAndInsert();
+    } finally {
+        changeCount(-1);
+    }
+}
+
 /** The image types the server accepts: those every browser can show. */
 export const ACCEPTED_IMAGE_TYPES = [
     'image/png',
@@ -99,15 +137,17 @@ export async function insertUploadedImages({
     });
 
     try {
-        const images = await uploadImages(files, upload);
+        await trackImageUpload(editor, async () => {
+            const images = await uploadImages(files, upload);
 
-        if (images.length > 0 && !editor.isDestroyed) {
-            editor
-                .chain()
-                .focus()
-                .insertContentAt(range.current(), images)
-                .run();
-        }
+            if (images.length > 0 && !editor.isDestroyed) {
+                editor
+                    .chain()
+                    .focus()
+                    .insertContentAt(range.current(), images)
+                    .run();
+            }
+        });
     } finally {
         range.stop();
     }

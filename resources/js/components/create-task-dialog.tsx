@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import {
     closeEditorMenuOnEscape,
     RichTextEditor,
+    useIsUploadingImages,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
 import { AssigneePicker } from '@/components/task-assignees';
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { Label } from '@/components/ui/label';
-import { projectImageUploader } from '@/lib/image-uploads';
+import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
 import { modifierKeyLabel } from '@/lib/utils';
 import type {
     Category,
@@ -149,6 +150,7 @@ function CreateTaskDialogContent({
         members,
         autofocus: false,
     });
+    const isUploading = useIsUploadingImages(editor);
     const titleInput = useRef<HTMLTextAreaElement>(null);
 
     // The server names an Assignee or Category it refused by its place in the list, such as `assignee_ids.1`.
@@ -159,7 +161,7 @@ function CreateTaskDialogContent({
         )?.[1];
 
     const create = (): void => {
-        if (form.processing) {
+        if (form.processing || isUploadingImages(editor)) {
             return;
         }
 
@@ -358,7 +360,7 @@ function CreateTaskDialogContent({
                 <Button
                     size="sm"
                     onClick={create}
-                    disabled={form.processing}
+                    disabled={form.processing || isUploading}
                     aria-keyshortcuts="Meta+Enter Control+Enter"
                 >
                     Create task

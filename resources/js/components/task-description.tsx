@@ -9,10 +9,11 @@ import { RichTextContent } from '@/components/rich-text-content';
 import {
     closeEditorMenuOnEscape,
     RichTextEditor,
+    useIsUploadingImages,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
-import { projectImageUploader } from '@/lib/image-uploads';
+import { isUploadingImages, projectImageUploader } from '@/lib/image-uploads';
 import type { ProjectMember, ProjectSummary, TaskDetail } from '@/types';
 
 /** Lets the Task dialog hand Esc to the description while it is being edited, rather than closing. */
@@ -115,6 +116,7 @@ function TaskDescriptionEditor({
         uploadImage: projectImageUploader(project),
         members,
     });
+    const isUploading = useIsUploadingImages(editor);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string>();
 
@@ -131,7 +133,7 @@ function TaskDescriptionEditor({
     }));
 
     const save = (): void => {
-        if (editor === null || isSaving) {
+        if (editor === null || isSaving || isUploadingImages(editor)) {
             return;
         }
 
@@ -182,7 +184,11 @@ function TaskDescriptionEditor({
             <InputError message={error} />
 
             <div className="flex gap-2">
-                <Button size="sm" onClick={save} disabled={isSaving}>
+                <Button
+                    size="sm"
+                    onClick={save}
+                    disabled={isSaving || isUploading}
+                >
                     Save
                 </Button>
                 <Button

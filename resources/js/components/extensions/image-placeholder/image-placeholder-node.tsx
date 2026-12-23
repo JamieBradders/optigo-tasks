@@ -4,7 +4,7 @@ import { ImageIcon, LoaderCircle } from "lucide-react";
 import type { ChangeEvent, DragEvent } from "react";
 import { useId, useState } from "react";
 
-import { ACCEPTED_IMAGE_TYPES, uploadImages } from "@/lib/image-uploads";
+import { ACCEPTED_IMAGE_TYPES, trackImageUpload, uploadImages } from "@/lib/image-uploads";
 import type { UploadImage } from "@/lib/image-uploads";
 import { cn } from "@/lib/utils";
 
@@ -35,22 +35,24 @@ export const ImagePlaceholderNode = ({
       return;
     }
 
-    setIsUploading(true);
-    const images = await uploadImages(files, upload);
-    setIsUploading(false);
+    await trackImageUpload(editor, async () => {
+      setIsUploading(true);
+      const images = await uploadImages(files, upload);
+      setIsUploading(false);
 
-    if (images.length === 0 || editor.isDestroyed) {
-      return;
-    }
+      if (images.length === 0 || editor.isDestroyed) {
+        return;
+      }
 
-    // If the placeholder was deleted while the files uploaded, the images go in at the cursor rather than being lost.
-    const pos = getPos();
-    const range =
-      typeof pos === "number"
-        ? { from: pos, to: pos + node.nodeSize }
-        : editor.state.selection;
+      // If the placeholder was deleted while the files uploaded, the images go in at the cursor rather than being lost.
+      const pos = getPos();
+      const range =
+        typeof pos === "number"
+          ? { from: pos, to: pos + node.nodeSize }
+          : editor.state.selection;
 
-    editor.chain().focus().insertContentAt(range, images).run();
+      editor.chain().focus().insertContentAt(range, images).run();
+    });
   };
 
   const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {

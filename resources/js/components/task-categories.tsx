@@ -129,7 +129,7 @@ export function CategoryPicker({
                 <Button
                     id={id}
                     variant="ghost"
-                    className="-ml-2.5 h-auto min-h-8 max-w-full justify-start py-1 font-normal"
+                    className="-ml-2 h-auto min-h-7.5 max-w-full justify-start px-2 py-1"
                 >
                     {value.length === 0 ? (
                         <span className="text-muted-foreground">None</span>

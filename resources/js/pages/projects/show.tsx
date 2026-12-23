@@ -32,7 +32,7 @@ import {
 import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
 import { StatusPill } from '@/components/status-pill';
 import { AssigneeAvatars } from '@/components/task-assignees';
-import { TaskDialog } from '@/components/task-dialog';
+import { TaskDialog, taskCardLinkId } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -492,6 +492,7 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
 
             {href ? (
                 <Link
+                    id={taskCardLinkId(task.id)}
                     href={href}
                     only={['task', 'comments']}
                     preserveScroll

@@ -1,13 +1,10 @@
 import { router } from '@inertiajs/react';
+import { Trigger as UnstyledSelectTrigger } from '@radix-ui/react-select';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { StatusDot, StatusPill } from '@/components/status-pill';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem } from '@/components/ui/select';
 import { placeTask } from '@/lib/board';
 import type {
     ProjectSummary,
@@ -17,7 +14,7 @@ import type {
 } from '@/types';
 
 /**
- * A dropdown for choosing one of the board's Statuses.
+ * A menu for choosing one of the board's Statuses, opened from the chosen Status's pill.
  */
 export function StatusSelect({
     id,
@@ -30,15 +27,20 @@ export function StatusSelect({
     value: string;
     onChange: (status: string) => void;
 }) {
+    const chosenStatus = statuses.find((status) => status.value === value);
+
     return (
         <Select value={value} onValueChange={onChange}>
-            <SelectTrigger id={id} className="w-40">
-                <SelectValue />
-            </SelectTrigger>
+            <UnstyledSelectTrigger asChild>
+                <Button id={id} variant="ghost" className="-ml-2 h-7.5 px-2">
+                    {chosenStatus && <StatusPill status={chosenStatus} />}
+                </Button>
+            </UnstyledSelectTrigger>
 
-            <SelectContent>
+            <SelectContent align="start">
                 {statuses.map((status) => (
                     <SelectItem key={status.value} value={status.value}>
+                        <StatusDot status={status} />
                         {status.label}
                     </SelectItem>
                 ))}

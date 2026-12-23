@@ -94,7 +94,7 @@ export function AssigneePicker({
                 <Button
                     id={id}
                     variant="ghost"
-                    className="-ml-2.5 h-auto min-h-8 max-w-full justify-start py-1 font-normal"
+                    className="-ml-2 h-auto min-h-7.5 max-w-full justify-start px-2 py-1"
                 >
                     {value.length === 0 ? (
                         <span className="text-muted-foreground">
@@ -105,11 +105,11 @@ export function AssigneePicker({
                             {value.map((assignee) => (
                                 <span
                                     key={assignee.id}
-                                    className="flex items-center gap-1.5"
+                                    className="flex items-center gap-2"
                                 >
                                     <UserAvatar
                                         name={assignee.name}
-                                        className="size-5 text-[10px]"
+                                        className="size-5.5 text-[10px]"
                                         aria-hidden
                                     />
                                     {assignee.name}

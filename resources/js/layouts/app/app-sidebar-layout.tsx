@@ -6,6 +6,7 @@ import type { AppLayoutProps } from '@/types';
 
 export default function AppSidebarLayout({
     children,
+    title,
     breadcrumbs = [],
     headerLinks = [],
     headerActions = [],
@@ -15,6 +16,7 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader
+                    title={title}
                     breadcrumbs={breadcrumbs}
                     headerLinks={headerLinks}
                     headerActions={headerActions}

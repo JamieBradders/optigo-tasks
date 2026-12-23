@@ -103,6 +103,7 @@
     /* Buttons, dates, avatars */
     --primary-hovered: #42423f;
     --primary-idle: #75746f;
+    --separator: #a3a29d;
     --hover-tint: rgb(36 36 34 / 0.06);
     --danger-text: #b32f25;
     --due-late: #b8322a;
@@ -175,6 +176,7 @@
     /* No dark theme has been designed. These keep what the light theme adds readable, using the greys above. */
     --primary-hovered: oklch(0.87 0 0);
     --primary-idle: oklch(0.708 0 0);
+    --separator: oklch(0.556 0 0);
     --hover-tint: rgb(255 255 255 / 0.1);
     --danger-text: oklch(0.704 0.191 22.216);
     --due-late: oklch(0.704 0.191 22.216);
@@ -214,6 +216,7 @@
 @theme inline {
     --color-primary-hovered: var(--primary-hovered);
     --color-primary-idle: var(--primary-idle);
+    --color-separator: var(--separator);
     --color-hover-tint: var(--hover-tint);
     --color-danger-text: var(--danger-text);
     --color-due-late: var(--due-late);

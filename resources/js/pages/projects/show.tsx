@@ -32,7 +32,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { placeTask } from '@/lib/board';
-import { edit, show } from '@/routes/projects';
+import { edit } from '@/routes/projects';
 import type {
     BoardTask,
     Category,
@@ -74,12 +74,7 @@ export default function ShowProject({
     );
 
     setLayoutProps({
-        breadcrumbs: [
-            {
-                title: project.name,
-                href: show(project),
-            },
-        ],
+        title: project.name,
         headerLinks: [
             {
                 title: 'Categories',
@@ -182,8 +177,6 @@ export default function ShowProject({
         <>
             <Head title={project.name} />
 
-            <h1 className="sr-only">{project.name} board</h1>
-
             <Kanban
                 value={board}
                 onValueChange={showPreview}
@@ -193,7 +186,7 @@ export default function ShowProject({
                 getItemValue={(task) => String(task.id)}
                 className="flex flex-1 flex-col"
             >
-                <KanbanBoard className="flex h-full flex-1 gap-4 overflow-x-auto p-4">
+                <KanbanBoard className="flex h-full flex-1 gap-4 overflow-x-auto px-5 pb-8 sm:px-8">
                     {statuses.map((status) => (
                         <StatusColumn
                             key={status.value}

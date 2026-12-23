@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Project;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +46,26 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** Sign in as the Owner of two Projects, and return the URL of the first one's board. */
+function boardUrl(string $projectName = 'Optigo'): string
 {
-    // ..
+    $user = User::factory()->create(['name' => 'Jo Bloggs']);
+    $project = Project::factory()->for($user, 'owner')->create(['name' => $projectName, 'key' => 'LONG']);
+    Project::factory()->for($user, 'owner')->create(['name' => 'Garden', 'key' => 'GAR']);
+
+    test()->actingAs($user);
+
+    return route('projects.show', $project);
+}
+
+/** A script that finds the first element matching a selector. */
+function element(string $selector): string
+{
+    return "document.querySelector('{$selector}')";
+}
+
+/** A script that measures one side or dimension of the first element matching a selector. */
+function measure(string $selector, string $dimension): string
+{
+    return element($selector).".getBoundingClientRect().{$dimension}";
 }

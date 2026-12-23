@@ -39,7 +39,7 @@ export default function CreateProject({
                 }
             />
 
-            <div className="mx-auto w-full max-w-lg px-4 py-12">
+            <div className="mx-auto w-full max-w-lg px-5 py-12">
                 <Heading
                     title={
                         isFirstProject

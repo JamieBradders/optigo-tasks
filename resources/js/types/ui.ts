@@ -7,6 +7,8 @@ import type {
 
 export type AppLayoutProps = {
     children: ReactNode;
+    /** The page's main heading, shown in its header in place of the breadcrumbs. */
+    title?: string;
     breadcrumbs?: BreadcrumbItem[];
     headerLinks?: HeaderLink[];
     headerActions?: HeaderAction[];

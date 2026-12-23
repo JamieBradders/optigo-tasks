@@ -67,7 +67,7 @@ export default function ProjectSettings({
         <>
             <Head title={`${project.name} settings`} />
 
-            <div className="px-4 py-6">
+            <div className="px-5 pt-3 pb-6 sm:px-8">
                 <Heading
                     title="Project settings"
                     description={`Manage ${project.name}`}

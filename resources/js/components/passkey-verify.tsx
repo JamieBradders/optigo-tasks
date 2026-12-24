@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasskeyAvailability } from '@/hooks/use-passkey-availability';
 
 type Props = {
     routes?: {
@@ -23,7 +24,8 @@ export default function PasskeyVerify({
     loadingLabel,
     separator,
 }: Props = {}) {
-    const { verify, isLoading, error, isSupported } = usePasskeyVerify({
+    const { isAvailable } = usePasskeyAvailability();
+    const { verify, isLoading, error } = usePasskeyVerify({
         ...(routes && {
             routes: {
                 options: routes.options.url,
@@ -35,7 +37,7 @@ export default function PasskeyVerify({
         },
     });
 
-    if (!isSupported) {
+    if (!isAvailable) {
         return null;
     }
 

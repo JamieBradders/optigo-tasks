@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'passkeyAddress' => config('passkeys.allowed_origins.0') ?? '',
             'auth' => [
                 'user' => $request->user(),
             ],

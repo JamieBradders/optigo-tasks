@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core';
+import type { JSONContent } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';
 import { renderToHTMLString } from '@tiptap/static-renderer';
 import { markdownToDocument, richTextExtensions } from '@/lib/rich-text';
@@ -86,6 +87,156 @@ describe('rich text Markdown round trip', () => {
         ].join('\n');
 
         expect(roundTrip(markdown)).toBe(markdown);
+    });
+});
+
+/** What a Member wrote in the editor, and the same document after it is saved as Markdown and opened again. */
+function saveAndReopen(...content: JSONContent[]): {
+    written: JSONContent;
+    reopened: JSONContent;
+} {
+    const editor = new Editor({
+        element: null,
+        extensions: richTextExtensions(),
+        content: { type: 'doc', content },
+    });
+
+    const written = editor.getJSON();
+    const saved = editor.getMarkdown();
+    editor.destroy();
+
+    return { written, reopened: markdownToDocument(saved) };
+}
+
+/** A paragraph with a hard break (Shift+Enter) between its lines. */
+function paragraph(...lines: string[]): JSONContent {
+    return {
+        type: 'paragraph',
+        content: lines.flatMap((text, index) => [
+            ...(index === 0 ? [] : [{ type: 'hardBreak' }]),
+            { type: 'text', text },
+        ]),
+    };
+}
+
+function codeBlock(code: string, language: string | null = null): JSONContent {
+    return {
+        type: 'codeBlock',
+        attrs: { language },
+        content: [{ type: 'text', text: code }],
+    };
+}
+
+function bulletedList(...content: JSONContent[]): JSONContent {
+    return { type: 'bulletList', content: [{ type: 'listItem', content }] };
+}
+
+function quote(...content: JSONContent[]): JSONContent {
+    return { type: 'blockquote', content };
+}
+
+describe('plain text that looks like Markdown', () => {
+    const lines = [
+        '# hello',
+        '###### hello',
+        '#',
+        '   # hello',
+        '1. hello',
+        '2026. A year to remember',
+        '1) hello',
+        '1.',
+        '- hello',
+        '- [ ] hello',
+        '-',
+        '+ hello',
+        '---',
+        '- - -',
+        '===',
+        '    four spaces first',
+        '\ta tab first',
+        '* hello',
+        '***',
+        '> hello',
+        '```',
+        '~~~',
+    ];
+
+    it.each(lines)('stays a paragraph: %s', (line) => {
+        const { written, reopened } = saveAndReopen(paragraph(line));
+
+        expect(reopened).toEqual(written);
+    });
+
+    it.each(lines)('stays on its own line in a paragraph: %s', (line) => {
+        const { written, reopened } = saveAndReopen(paragraph('Above', line));
+
+        expect(reopened).toEqual(written);
+    });
+
+    it.each(lines)('stays a paragraph in a quote: %s', (line) => {
+        const { written, reopened } = saveAndReopen(quote(paragraph(line)));
+
+        expect(reopened).toEqual(written);
+    });
+
+    // Markdown drops the spaces at the start of a list item, so only lines without them come back exactly as written.
+    it.each(lines.filter((line) => line === line.trimStart()))(
+        'stays a paragraph in a list: %s',
+        (line) => {
+            const { written, reopened } = saveAndReopen(
+                bulletedList(paragraph(line)),
+            );
+
+            expect(reopened).toEqual(written);
+        },
+    );
+
+    it('stays a paragraph when the text after the marker is formatted', () => {
+        const { written, reopened } = saveAndReopen({
+            type: 'paragraph',
+            content: [
+                { type: 'text', text: '# ' },
+                { type: 'text', text: 'hello', marks: [{ type: 'bold' }] },
+            ],
+        });
+
+        expect(reopened).toEqual(written);
+    });
+
+    it('does not become a table', () => {
+        const { written, reopened } = saveAndReopen(
+            paragraph('Paint | Coats', '--- | ---', 'Green | 2'),
+            paragraph('| Paint | Coats |', '| :-- | --: |', '| Green | 2 |'),
+        );
+
+        expect(reopened).toEqual(written);
+    });
+
+    it.each(['#hello', '.env', '-5 degrees', '3.5 litres', 'Shed - #2'])(
+        'is saved without escaping when it is not Markdown: %s',
+        (text) => {
+            expect(roundTrip(text)).toBe(text);
+        },
+    );
+});
+
+describe('code blocks containing backticks', () => {
+    it.each([
+        ['a line of three backticks', 'before\n```\nafter'],
+        ['only three backticks', '```'],
+        ['a longer line of backticks', 'before\n`````\nafter'],
+        ['indented backticks', 'before\n  ```\nafter'],
+        ['a fenced block with a language', '```php\necho 1;\n```'],
+        ['backticks within a line', 'const fence = ```;'],
+    ])('stay one code block: %s', (_, code) => {
+        const { written, reopened } = saveAndReopen(
+            codeBlock(code),
+            codeBlock(code, 'md'),
+            bulletedList(paragraph('Example'), codeBlock(code)),
+            quote(codeBlock(code)),
+        );
+
+        expect(reopened).toEqual(written);
     });
 });
 

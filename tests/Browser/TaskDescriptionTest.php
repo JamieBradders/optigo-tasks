@@ -242,3 +242,21 @@ test('on a touch screen, the add button also adds a block below, and leaves no "
     $page->assertScript(element('.block-editor-slash-menu').' === null');
     $page->assertScript(editorBlocks(), 'P:Use the green paint.,P:');
 });
+
+test('a line kept as plain text is not a list when the description is saved and edited again', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => null])));
+
+    $page->click(DESCRIPTION.' button');
+    $page->keys(DESCRIPTION_EDITOR, str_split('2026. '));
+    $page->assertScript(element(DESCRIPTION_EDITOR.' ol').' !== null');
+    $page->keys(DESCRIPTION_EDITOR, ['Backspace', ...str_split('A year')]);
+    $page->assertScript(editorBlocks(), 'P:2026. A year');
+    $page->script(clickInDescription('Save'));
+
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer p').'?.innerText', '2026. A year');
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer ol').' === null');
+
+    $page->script(clickInDescription('Edit'));
+
+    $page->assertScript(editorBlocks(), 'P:2026. A year');
+});

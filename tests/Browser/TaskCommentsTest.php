@@ -207,6 +207,26 @@ test('a comment keeps its formatting and mentions', function () {
     $page->assertScript(element(COMMENT.' [data-type="mention"]').'?.innerText', '@Jo Bloggs');
 });
 
+test('a line kept as plain text is not a list when the comment is sent and edited again', function () {
+    $page = visit(dialogUrl(dialogTask()));
+
+    $page->click(NEW_COMMENT_EDITOR);
+    $page->keys(NEW_COMMENT_EDITOR, str_split('2026. '));
+    $page->assertScript(element(NEW_COMMENT_EDITOR.' ol').' !== null');
+    $page->keys(NEW_COMMENT_EDITOR, ['Backspace', ...str_split('A year')]);
+    $page->click(SEND_BUTTON);
+
+    $page->assertScript(element(COMMENT.' .rte-static-renderer p').'?.innerText', '2026. A year');
+    $page->assertScript(element(COMMENT.' .rte-static-renderer ol').' === null');
+
+    $page->hover(COMMENT);
+    $page->click(COMMENT.' button[aria-label="Comment options"]');
+    $page->click('[role="menuitem"]:first-child');
+
+    $page->assertScript(element(COMMENT.' .ProseMirror > p').'?.innerText', '2026. A year');
+    $page->assertScript(element(COMMENT.' .ProseMirror ol').' === null');
+});
+
 test('a comment of only spaces and empty lines cannot be sent', function () {
     $page = visit(dialogUrl(dialogTask()));
 

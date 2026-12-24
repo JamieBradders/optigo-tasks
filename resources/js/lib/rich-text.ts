@@ -30,6 +30,67 @@ const ImageByUrl = Image.extend({
 }).configure({ allowBase64: false });
 
 /**
+ * Text at the start of a line that Markdown would read as a heading, a list, a divider, an underline that makes the line above a heading,
+ * or the row under a table's header. The character to escape comes straight after the first group. Tiptap already escapes the others,
+ * such as `*`, `>` and backticks.
+ */
+const BLOCK_MARKER =
+    /^([ \t]*(?:\d+(?=[.)](?:\s|$))|(?=#{1,6}(?:\s|$)|[-+](?:\s|$)|-[-|: \t]*$|=+[ \t]*$|[|:][|: \t]*-[-|: \t]*$)))/gm;
+
+/** Four or more columns of space before a paragraph's text, which Markdown would read as a code block. */
+const CODE_INDENT = /^(?: {4}| {0,3}\t)(?=[ \t]*\S)/;
+
+/** Escape a paragraph's Markdown so that it is read back as a paragraph, whatever its lines start with. */
+function escapeBlockMarkers(markdown: string): string {
+    return markdown
+        .replace(BLOCK_MARKER, '$1\\')
+        .replace(CODE_INDENT, (indent) =>
+            indent.replace(/^./, (space) => `&#${space.charCodeAt(0)};`),
+        );
+}
+
+/** Lengthen a code block's three-backtick fences to be longer than any run of backticks in its code, so that no line of it ends the block. */
+function lengthenFences(markdown: string, code: string): string {
+    const longestRun = Math.max(
+        0,
+        ...Array.from(code.matchAll(/`+/g), ([run]) => run.length),
+    );
+    const extra = '`'.repeat(Math.max(0, longestRun - 2));
+
+    return `${extra}${markdown}${extra}`;
+}
+
+/** Tiptap's standard formatting, with paragraphs and code blocks saved so that text that looks like Markdown stays as it was written. */
+const SafelySavedStarterKit = StarterKit.extend({
+    addExtensions() {
+        return (this.parent?.() ?? []).map((extension) => {
+            if (extension.name === 'paragraph') {
+                return extension.extend({
+                    renderMarkdown(node, helpers, context) {
+                        return escapeBlockMarkers(
+                            this.parent?.(node, helpers, context) ?? '',
+                        );
+                    },
+                });
+            }
+
+            if (extension.name === 'codeBlock') {
+                return extension.extend({
+                    renderMarkdown(node, helpers, context) {
+                        return lengthenFences(
+                            this.parent?.(node, helpers, context) ?? '',
+                            helpers.renderChildren(node.content ?? []),
+                        );
+                    },
+                });
+            }
+
+            return extension;
+        });
+    },
+});
+
+/**
  * The one extension set behind every rich text editor and read-only renderer. Rich text is stored as Markdown (ADR 0002), so it only
  * offers formatting Markdown can represent, and every editor on a page shares it because Tiptap shares Markdown tokenizers between them.
  *
@@ -46,7 +107,7 @@ export function richTextExtensions({
     members?: ProjectMember[];
 } = {}): Extensions {
     return [
-        StarterKit.configure({
+        SafelySavedStarterKit.configure({
             underline: false,
             link: {
                 openOnClick: false,

@@ -4,6 +4,7 @@ import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegi
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
 import { SettingRow } from '@/components/settings-parts';
+import { usePasskeyAvailability } from '@/hooks/use-passkey-availability';
 import type { Passkey } from '@/types/auth';
 
 export type Props = {
@@ -27,6 +28,7 @@ const EmptyState = () => {
 
 export default function ManagePasskeys(props: Props) {
     const passkeys = props.passkeys ?? [];
+    const { isAvailable, problem } = usePasskeyAvailability();
 
     const handleDelete = (id: number, onError: () => void) => {
         router.delete(destroy.url(id), {
@@ -48,21 +50,29 @@ export default function ManagePasskeys(props: Props) {
             label={<h2 className="font-medium">Passkeys</h2>}
             description="Manage your passkeys for passwordless sign-in."
         >
-            <div className="mb-4 overflow-hidden rounded-lg border border-border">
-                {passkeys.length > 0 ? (
-                    passkeys.map((passkey) => (
-                        <PasskeyItem
-                            key={passkey.id}
-                            passkey={passkey}
-                            onDelete={handleDelete}
-                        />
-                    ))
-                ) : (
-                    <EmptyState />
-                )}
-            </div>
+            {(passkeys.length > 0 || problem === null) && (
+                <div className="mb-4 overflow-hidden rounded-lg border border-border">
+                    {passkeys.length > 0 ? (
+                        passkeys.map((passkey) => (
+                            <PasskeyItem
+                                key={passkey.id}
+                                passkey={passkey}
+                                onDelete={handleDelete}
+                            />
+                        ))
+                    ) : (
+                        <EmptyState />
+                    )}
+                </div>
+            )}
 
-            <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+            {isAvailable && (
+                <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+            )}
+
+            {problem && (
+                <p className="text-sm text-muted-foreground">{problem}</p>
+            )}
         </SettingRow>
     );
 }

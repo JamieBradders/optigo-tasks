@@ -33,7 +33,7 @@ Local development stays on Laravel Herd. Do **not** install Laravel Sail or chan
 | Contributions                   | Issues are open to everyone. Pull requests are limited to collaborators, through GitHub's repository settings         |
 | Source repository               | Private until milestone 2. The image and store repository are public, and the image contains the PHP source           |
 
-Must be finished before the first release: ticket 18 (saved text turning into formatting), ticket 19 (simultaneous changes and SQLite locking) and ticket 27 (PHPStan errors, which fail CI).
+Must be finished before the first release: ticket 18 (saved text turning into formatting), ticket 19 (simultaneous changes and SQLite locking), ticket 27 (PHPStan errors, which fail CI) and ticket 65 (numbered lists changing each time they are saved).
 
 ## Project values
 
@@ -90,7 +90,8 @@ This assumes the AES-256 cipher. An explicit `APP_KEY` always wins. Add tests fo
 - The app must work over plain HTTP on a custom port, such as `http://umbrel.local:1234`.
 - Do not force HTTPS. `SESSION_SECURE_COOKIE` must not default to `true`.
 - Make trusted proxies configurable with `TRUSTED_PROXIES` and trust none by default. Laravel 13's `TrustProxies` middleware falls back to `config('trustedproxy.proxies')`, which works with cached config.
-- Umbrel's gateway ends HTTPS and sends `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`. It replaces any sent by the client, so a tunnel should connect to the app's Umbrel port over HTTPS.
+- The base image sends an HSTS header, which would push every other app on the same hostname to HTTPS for a year. The image removes it and leaves the choice to the proxy.
+- Umbrel's gateway ends HTTPS and sends `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`. It replaces any sent by the client, so a tunnel should connect to the app's Umbrel port over HTTPS. It passes on the visitor's own `X-Forwarded-Port` and `X-Forwarded-Prefix`, so the app does not trust those two.
 - Hide passkey sign-in and registration when the browser cannot use them, or when the page's origin differs from `APP_URL`.
 
 ### 1.3 First-run setup
@@ -390,6 +391,8 @@ Add the AGPL-3.0 `LICENSE`, and correct the licence in `composer.json`, which st
 ---
 
 ## Phase 7: Upgrade test
+
+> Built in ticket 60 as `tests/Docker/upgrade-test.sh`, which runs in CI and can be run before a release. It adds the extra migrations to throwaway images, so the temporary branch in steps 2 and 7 is not needed.
 
 A fresh install does not reveal upgrade problems. Test locally:
 

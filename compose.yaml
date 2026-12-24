@@ -20,6 +20,9 @@ services:
             APP_KEY: ${APP_KEY:?Make a key first, as explained at the top of compose.yaml}
             # The address people open the app at. Passkeys only work at this address.
             APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
+            # Only needed behind an HTTPS proxy: its IP address or range, or several separated by commas. The app then believes what the
+            # proxy says about the visitor, so do not name anything that other people can send requests from.
+            TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
             DB_CONNECTION: sqlite
             DB_DATABASE: /data/database.sqlite
             QUEUE_CONNECTION: sync

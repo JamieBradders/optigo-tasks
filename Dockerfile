@@ -4,9 +4,12 @@ ARG NODE_VERSION=22
 FROM serversideup/php:${PHP_VERSION}-fpm-nginx-trixie AS base
 USER root
 # Umbrel's app data belongs to 1000:1000.
+# The base image tells browsers to use only HTTPS for the whole hostname, on every port. Behind an HTTPS proxy that would break other apps
+# on the same machine that use plain HTTP, so leave that choice to the proxy.
 RUN docker-php-serversideup-set-id www-data 1000:1000 \
     && docker-php-serversideup-set-file-permissions --owner 1000:1000 \
-    && install -d -o 1000 -g 1000 /data
+    && install -d -o 1000 -g 1000 /data \
+    && sed -i '/Strict-Transport-Security/d' /etc/nginx/server-opts.d/security.conf
 USER www-data
 WORKDIR /var/www/html
 
@@ -44,3 +47,5 @@ ENV APP_NAME="OptiGo Tasks" \
 COPY --from=vendor --chown=www-data:www-data /var/www/html ./
 COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build
 COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/
+# The base image asks for SIGQUIT, which its process manager ignores, so Docker would kill the app after 10 seconds on every stop.
+STOPSIGNAL SIGTERM

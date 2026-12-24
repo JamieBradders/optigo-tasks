@@ -33,7 +33,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     });
 
     const [showForm, setShowForm] = useState(false);
-    const { register, isLoading, error, isSupported } = usePasskeyRegister({
+    const { register, isLoading, error } = usePasskeyRegister({
         onSuccess: () => {
             setName('');
             setShowForm(false);
@@ -55,14 +55,6 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
         setShowForm(false);
         setName('');
     };
-
-    if (!isSupported) {
-        return (
-            <div className="text-sm text-muted-foreground">
-                Passkeys are not supported in this browser.
-            </div>
-        );
-    }
 
     if (!showForm) {
         return (

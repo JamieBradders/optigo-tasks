@@ -3,13 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ShowsProjectBoard;
-use App\Enums\CategoryColor;
+use App\Concerns\ShowsProjectSettings;
 use App\Http\Requests\DestroyProjectRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
-use App\Models\Invitation;
 use App\Models\Project;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +17,7 @@ use Inertia\Response;
 
 class ProjectController extends Controller
 {
-    use ShowsProjectBoard;
+    use ShowsProjectBoard, ShowsProjectSettings;
 
     /**
      * Show the form for creating a Project.
@@ -62,47 +60,17 @@ class ProjectController extends Controller
     }
 
     /**
-     * Show the Project's settings. Every Member can see them and manage the Categories; only the Owner can change the rest.
+     * Show the General tab of the Project's settings. Every Member can see it; only the Owner can change what is on it.
      */
     public function edit(Request $request, Project $project): Response
     {
         Gate::authorize('view', $project);
 
-        $canManageMembers = $request->user()->can('manageMembers', $project);
-
-        return Inertia::render('projects/settings', [
-            'project' => $project->only(['id', 'name', 'key']),
+        return $this->showSettingsTab('projects/settings', $project, [
             'owner' => $project->owner->only(['id', 'name']),
-            'members' => $project->members()
-                ->orderByRaw('users.id = ? desc', [$project->owner_id])
-                ->orderBy('name')
-                ->orderBy('users.id')
-                ->get()
-                ->map(fn (User $member): array => [
-                    ...$member->only(['id', 'name', 'email']),
-                    'is_owner' => $project->isOwnedBy($member),
-                ])
-                ->all(),
-            'invitations' => $project->invitations()
-                ->orderBy('email')
-                ->get()
-                ->map(fn (Invitation $invitation): array => [
-                    'id' => $invitation->id,
-                    'email' => $invitation->email,
-                    'expires_at' => $invitation->expires_at->toIso8601String(),
-                    'expires_on' => $invitation->expires_at->format('j M Y'),
-                    'is_expired' => $invitation->isExpired(),
-                    'url' => $canManageMembers ? $invitation->url() : null,
-                ])
-                ->all(),
-            'categories' => $this->projectCategories($project),
-            'categoryColors' => CategoryColor::options(),
-            'nextCategoryColor' => $project->nextCategoryColor()->value,
             'can' => [
                 'update' => $request->user()->can('update', $project),
                 'delete' => $request->user()->can('delete', $project),
-                'manageMembers' => $canManageMembers,
-                'leave' => $request->user()->can('leave', $project),
             ],
         ]);
     }

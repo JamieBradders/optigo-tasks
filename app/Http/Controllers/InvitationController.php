@@ -20,7 +20,7 @@ class InvitationController extends Controller
     {
         $invitation = $project->invitations()->create($request->validated());
 
-        return $this->sendAndReturnToSettings($invitation, __('Invitation sent to :email.', ['email' => $invitation->email]));
+        return $this->sendAndReturnToMembers($invitation, __('Invitation sent to :email.', ['email' => $invitation->email]));
     }
 
     /**
@@ -32,7 +32,7 @@ class InvitationController extends Controller
 
         $invitation->renew();
 
-        return $this->sendAndReturnToSettings($invitation, __('Invitation resent to :email.', ['email' => $invitation->email]));
+        return $this->sendAndReturnToMembers($invitation, __('Invitation resent to :email.', ['email' => $invitation->email]));
     }
 
     /**
@@ -44,20 +44,20 @@ class InvitationController extends Controller
 
         $invitation->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation to :email revoked.', ['email' => $invitation->email])]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation to :email cancelled.', ['email' => $invitation->email])]);
 
-        return to_route('projects.edit', $project);
+        return to_route('projects.members.index', $project);
     }
 
     /**
-     * Email the Invitation's link to the invited address and return the Owner to the Project's settings.
+     * Email the Invitation's link to the invited address and return the Owner to the Members tab.
      */
-    private function sendAndReturnToSettings(Invitation $invitation, string $message): RedirectResponse
+    private function sendAndReturnToMembers(Invitation $invitation, string $message): RedirectResponse
     {
         Mail::to($invitation->email)->send(new InvitationMail($invitation));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
-        return to_route('projects.edit', $invitation->project);
+        return to_route('projects.members.index', $invitation->project);
     }
 }

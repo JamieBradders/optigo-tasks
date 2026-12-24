@@ -7,7 +7,8 @@ export type UseClipboardReturn = [CopiedValue, CopyFn];
 
 /**
  * Copy text by selecting it in an off-screen textarea. Browsers only offer the Clipboard API on HTTPS or localhost, and a self-hosted
- * install is often served over plain HTTP, so this older route keeps copying working there.
+ * install is often served over plain HTTP, so this older route keeps copying working there. An open menu or dialog takes back any focus
+ * that leaves it, so the textarea goes inside the one in use.
  */
 function copyBySelecting(text: string): boolean {
     const textarea = document.createElement('textarea');
@@ -16,7 +17,10 @@ function copyBySelecting(text: string): boolean {
     textarea.style.position = 'fixed';
     textarea.style.top = '0';
     textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
+    const container =
+        document.activeElement?.closest('[role="menu"], [role="dialog"]') ??
+        document.body;
+    container.appendChild(textarea);
     textarea.select();
 
     try {

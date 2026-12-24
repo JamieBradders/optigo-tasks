@@ -1,9 +1,13 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import type { FormEvent } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
+import {
+    FIELD_CLASSES,
+    SaveActions,
+    SettingRow,
+} from '@/components/settings-parts';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
@@ -15,80 +19,91 @@ type PageProps = {
 
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
+    const form = useForm({ name: auth.user.name, email: auth.user.email });
+
+    const submit = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+
+        form.patch(ProfileController.update.url(), {
+            preserveScroll: true,
+            onSuccess: () => form.setDefaults(),
+        });
+    };
+
+    const cancel = (): void => {
+        form.reset();
+        form.clearErrors();
+    };
 
     return (
         <>
             <Head title="Profile settings" />
 
-            <h1 className="sr-only">Profile settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
-                />
-
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
-                    className="space-y-6"
+            <form onSubmit={submit}>
+                <SettingRow
+                    label={
+                        <Label htmlFor="name" className="leading-normal">
+                            Name
+                        </Label>
+                    }
+                    description="Shown on your tasks and comments."
                 >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                    <Input
+                        id="name"
+                        value={form.data.name}
+                        onChange={(event) =>
+                            form.setData('name', event.target.value)
+                        }
+                        required
+                        autoComplete="name"
+                        aria-invalid={form.errors.name !== undefined}
+                        aria-describedby="name-error"
+                        className={FIELD_CLASSES}
+                    />
 
-                                <Input
-                                    id="name"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder="Full name"
-                                />
+                    <InputError
+                        id="name-error"
+                        message={form.errors.name}
+                        className="mt-2"
+                    />
+                </SettingRow>
 
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
+                <SettingRow
+                    label={
+                        <Label htmlFor="email" className="leading-normal">
+                            Email address
+                        </Label>
+                    }
+                    description="You use this to log in."
+                >
+                    <Input
+                        id="email"
+                        type="email"
+                        value={form.data.email}
+                        onChange={(event) =>
+                            form.setData('email', event.target.value)
+                        }
+                        required
+                        autoComplete="username"
+                        aria-invalid={form.errors.email !== undefined}
+                        aria-describedby="email-error"
+                        className={FIELD_CLASSES}
+                    />
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                    <InputError
+                        id="email-error"
+                        message={form.errors.email}
+                        className="mt-2"
+                    />
+                </SettingRow>
 
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.email}
-                                    name="email"
-                                    required
-                                    autoComplete="username"
-                                    placeholder="Email address"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                                <Button
-                                    disabled={processing}
-                                    data-test="update-profile-button"
-                                >
-                                    Save
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+                {form.isDirty && (
+                    <SaveActions
+                        processing={form.processing}
+                        onCancel={cancel}
+                    />
+                )}
+            </form>
 
             <DeleteUser />
         </>
@@ -98,7 +113,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profile settings',
+            title: 'Account settings',
             href: edit(),
         },
     ],

@@ -16,7 +16,7 @@ test('the owner invites someone by email, who is sent the invitation link', func
         'email' => ' Grace@Example.com ',
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.members.index', $project));
     $invitation = Invitation::sole();
     expect($invitation)
         ->project_id->toBe($project->id)
@@ -104,4 +104,10 @@ test('non-members get a 404 when inviting people', function () {
     $response->assertNotFound();
     expect($project->invitations()->exists())->toBeFalse();
     Mail::assertNothingSent();
+});
+
+test('the invitation email shows the OptiGo Tasks logo', function () {
+    $mail = new InvitationMail(Invitation::factory()->create());
+
+    $mail->assertSeeInHtml('OptiGo.')->assertDontSeeInHtml('laravel.com');
 });

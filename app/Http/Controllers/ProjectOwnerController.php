@@ -21,6 +21,6 @@ class ProjectOwnerController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':name now owns the project.', ['name' => $newOwner->name])]);
 
-        return to_route('projects.edit', $project);
+        return to_route('projects.members.index', $project);
     }
 }

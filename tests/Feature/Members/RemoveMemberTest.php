@@ -25,7 +25,7 @@ test('the owner removes a member, who is unassigned from every task in the proje
 
     $response = $this->actingAs($owner)->delete(route('projects.members.destroy', [$project, $member]));
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.members.index', $project));
     expect($project->hasMember($member))->toBeFalse();
     expect($task->assignees()->pluck('users.id')->all())->toBe([$owner->id]);
 });

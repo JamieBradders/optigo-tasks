@@ -15,7 +15,7 @@ test('a member creates a category in the project settings', function () {
         'color' => 'red',
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.categories.index', $project));
     expect($project->categories()->sole())
         ->name->toBe('Bug')
         ->color->toBe(CategoryColor::Red);
@@ -59,7 +59,7 @@ test('a category may share its name with one in another project', function () {
         'color' => 'blue',
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.categories.index', $project));
     expect($project->categories()->sole()->name)->toBe('Bug');
 });
 
@@ -99,7 +99,7 @@ test('a member renames and recolours a category', function () {
         'color' => 'amber',
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.categories.index', $project));
     expect($category->fresh())
         ->name->toBe('Defect')
         ->color->toBe(CategoryColor::Amber);
@@ -115,7 +115,7 @@ test('a category can be renamed to a different case of its own name', function (
         'color' => $category->color->value,
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.categories.index', $project));
     expect($category->fresh()->name)->toBe('Bug');
 });
 
@@ -158,7 +158,7 @@ test('deleting a category removes it from every task that has it, leaving the ta
 
     $response = $this->actingAs($member)->delete(route('projects.categories.destroy', [$project, $bug]));
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.categories.index', $project));
     $this->assertModelMissing($bug);
     expect($loginBug->fresh())->title->toBe('Fix the login bug')
         ->and($loginBug->categories()->pluck('categories.id')->all())->toBe([$urgent->id])

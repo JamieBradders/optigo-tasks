@@ -1,121 +1,83 @@
-import { Form } from '@inertiajs/react';
-import { useRef } from 'react';
+import { useForm } from '@inertiajs/react';
+import { useRef, useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+import { DestructiveRow, FIELD_CLASSES } from '@/components/settings-parts';
 import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
-    const passwordInput = useRef<HTMLInputElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const passwordRef = useRef<HTMLInputElement>(null);
+    const [isConfirming, setIsConfirming] = useState(false);
+    const form = useForm({ password: '' });
+    // The server also refuses with an error about the user's Projects, which isn't a field.
+    const errors: { password?: string; projects?: string } = form.errors;
+
+    const setOpen = (open: boolean): void => {
+        setIsConfirming(open);
+        form.reset();
+        form.clearErrors();
+    };
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
+        <>
+            <DestructiveRow
                 title="Delete account"
-                description="Delete your account and the projects only you belong to"
+                description="Removes your account and the projects only you belong to."
+                buttonRef={buttonRef}
+                onClick={() => setOpen(true)}
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
-                    </p>
+
+            <ConfirmDialog
+                open={isConfirming}
+                returnFocusTo={buttonRef}
+                onOpenChange={setOpen}
+                title="Delete your account?"
+                description="Projects where you are the only member are deleted too. In other projects, your tasks and comments stay and show “Deleted user”. You can’t undo this."
+                action="Delete account"
+                onConfirm={() =>
+                    form.delete(ProfileController.destroy.url(), {
+                        preserveScroll: true,
+                        onError: () => passwordRef.current?.focus(),
+                    })
+                }
+                disabled={form.processing || form.data.password === ''}
+            >
+                <Label
+                    htmlFor="delete-password"
+                    className="block leading-normal font-normal"
+                >
+                    Enter your password to confirm.
+                </Label>
+
+                <div className="mt-2">
+                    <PasswordInput
+                        id="delete-password"
+                        ref={passwordRef}
+                        value={form.data.password}
+                        onChange={(event) =>
+                            form.setData('password', event.target.value)
+                        }
+                        autoComplete="current-password"
+                        aria-invalid={errors.password !== undefined}
+                        aria-describedby="delete-password-error delete-projects-error"
+                        className={FIELD_CLASSES}
+                    />
                 </div>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            Delete account
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            Are you sure you want to delete your account?
-                        </DialogTitle>
-                        <DialogDescription>
-                            Projects where you are the only member will be
-                            permanently deleted too. In other projects, your
-                            tasks and comments stay and show “Deleted user”.
-                            Enter your password to confirm.
-                        </DialogDescription>
-
-                        <Form
-                            {...ProfileController.destroy.form()}
-                            options={{
-                                preserveScroll: true,
-                            }}
-                            onError={() => passwordInput.current?.focus()}
-                            resetOnSuccess
-                            className="space-y-6"
-                        >
-                            {({ resetAndClearErrors, processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            Password
-                                        </Label>
-
-                                        <PasswordInput
-                                            id="password"
-                                            name="password"
-                                            ref={passwordInput}
-                                            placeholder="Password"
-                                            autoComplete="current-password"
-                                        />
-
-                                        <InputError message={errors.password} />
-                                        <InputError message={errors.projects} />
-                                    </div>
-
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Cancel
-                                            </Button>
-                                        </DialogClose>
-
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
-                                        >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Delete account
-                                            </button>
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </div>
+                <InputError
+                    id="delete-password-error"
+                    message={errors.password}
+                    className="mt-2"
+                />
+                <InputError
+                    id="delete-projects-error"
+                    message={errors.projects}
+                    className="mt-2"
+                />
+            </ConfirmDialog>
+        </>
     );
 }

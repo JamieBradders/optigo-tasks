@@ -11,7 +11,7 @@ test('the owner revokes an invitation', function () {
 
     $response = $this->actingAs($owner)->delete(route('projects.invitations.destroy', [$project, $invitation]));
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.members.index', $project));
     $this->assertModelMissing($invitation);
 });
 

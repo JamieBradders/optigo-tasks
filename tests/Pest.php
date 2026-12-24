@@ -148,3 +148,84 @@ function pillSelector(Status $status): string
 {
     return PILLS." button[data-value=\"{$status->value}\"]";
 }
+
+/** The URL of a tab of the settings of the Project that boardUrl() makes, as its Owner. */
+function settingsUrl(string $tab = '', string $projectName = 'Optigo'): string
+{
+    return rtrim(boardUrl($projectName)."/settings/{$tab}", '/');
+}
+
+/** Open a settings page, once React has taken over the page the server rendered. Until then it ignores typing and clicks. */
+function visitSettings(string $url, bool $onPhone = false): mixed
+{
+    return waitForReact($onPhone ? visitOnPhone($url) : visit($url), 'nav[aria-label="Project settings"]');
+}
+
+/** Wait until React has taken over an element of the page. */
+function waitForReact(mixed $page, string $selector): mixed
+{
+    $page->script("() => new Promise((resolve) => {
+        const check = () => Object.keys(document.querySelector('{$selector}') ?? {}).some((key) => key.startsWith('__react'))
+            ? resolve(true)
+            : setTimeout(check, 20);
+        check();
+    })");
+
+    return $page;
+}
+
+/** Sign in as a Member who does not own the Project that boardUrl() makes. */
+function actingAsMember(): User
+{
+    $member = User::factory()->create(['name' => 'Sam Taylor', 'email' => 'sam@example.com']);
+    Project::query()->where('key', 'LONG')->sole()->members()->attach($member);
+    test()->actingAs($member);
+
+    return $member;
+}
+
+/** A selector for the open menu. */
+const MENU = '[role="menu"]';
+
+/** A selector for the "…" button of a row of the table. */
+function actionsFor(string $name): string
+{
+    return "button[aria-label=\"Actions for {$name}\"]";
+}
+
+/** A selector for an item of the open menu. */
+function menuItem(string $label): string
+{
+    return MENU." [role=\"menuitem\"]:has-text(\"{$label}\")";
+}
+
+/** A script that lists the rows of the table, each as its text on one line. */
+const ROWS = "Array.from(document.querySelectorAll('main tbody tr')).map((row) => row.innerText.replace(/\\s+/g, ' ').trim()).join('|')";
+
+/** A script that works out the contrast between two CSS colours, whatever notation they are in. */
+function contrastBetween(string $first, string $second): string
+{
+    return "(() => {
+        const luminance = (color) => {
+            const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3)
+                .map((part) => part / 255)
+                .map((part) => part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [dark, light] = [luminance({$first}), luminance({$second})].sort((a, b) => a - b);
+        return (light + 0.05) / (dark + 0.05);
+    })()";
+}
+
+/** A selector for the settings tab that is open. */
+const CURRENT_TAB = 'nav[aria-label="Project settings"] a[aria-current="page"]';
+
+/** Switch the page to the light or dark theme, and wait for its colours to settle. */
+function useScheme(mixed $page, string $scheme): void
+{
+    $page->script("() => document.documentElement.classList.toggle('dark', '{$scheme}' === 'dark')");
+    $page->wait(0.4);
+}

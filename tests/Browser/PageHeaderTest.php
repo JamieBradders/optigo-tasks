@@ -26,20 +26,19 @@ test('a long project name does not push the buttons off the screen', function (s
     $page = visit(boardUrl($name))->resize($width, 800);
 
     $page->assertScript(measure(NEW_TASK, 'right').' <= window.innerWidth');
-    $page->assertScript(measure(TITLE, 'right').' <= '.measure(HEADER.' a[href$="#categories"]', 'left'));
+    $page->assertScript(measure(TITLE, 'right').' <= '.measure(HEADER.' a[href$="/settings/categories"]', 'left'));
     $page->assertScript(element(TITLE).'.scrollWidth <= '.element(TITLE).'.clientWidth');
 })->with([
     'words' => str_repeat('A long project name ', 6),
     'one word' => str_repeat('Longname', 14),
 ])->with([1280, 800]);
 
-test('categories opens the categories section of the project\'s settings', function () {
+test('categories opens the categories tab of the project\'s settings', function () {
     $page = visit(boardUrl());
 
-    $page->click(HEADER.' a[href$="#categories"]');
+    $page->click(HEADER.' a[href$="/settings/categories"]');
 
-    $page->assertPathIs('/projects/LONG/settings')->assertFragmentIs('categories');
-    $page->assertScript(measure('#categories', 'top').' < window.innerHeight');
+    $page->assertPathIs('/projects/LONG/settings/categories');
     $page->assertNotPresent(TITLE);
     $page->assertSeeIn(HEADER.' nav', 'Settings');
 });

@@ -15,7 +15,7 @@ use Inertia\Response;
 
 trait ShowsProjectBoard
 {
-    use RemembersDoneColumnChoice;
+    use ListsProjectCategories, RemembersDoneColumnChoice;
 
     /**
      * Show the Project's board, with any extra props for the page, and remember it as the user's last-visited Project. A
@@ -56,34 +56,6 @@ trait ShowsProjectBoard
             ->get(['users.id', 'users.name'])
             ->map(fn (User $member): array => $member->only(['id', 'name']))
             ->all();
-    }
-
-    /**
-     * Get the Project's Categories by name, for its settings and the detail dialog's Category picker. Only this Project's Categories
-     * are offered.
-     *
-     * @return array<int, array{id: int, name: string, color: string}>
-     */
-    private function projectCategories(Project $project): array
-    {
-        return $project->categories()
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Category $category): array => $this->categoryChip($category))
-            ->all();
-    }
-
-    /**
-     * Get a Category as a chip shows it.
-     *
-     * @return array{id: int, name: string, color: string}
-     */
-    private function categoryChip(Category $category): array
-    {
-        return [
-            ...$category->only(['id', 'name']),
-            'color' => $category->color->value,
-        ];
     }
 
     /**

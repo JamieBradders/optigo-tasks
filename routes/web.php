@@ -30,6 +30,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('projects/{project:key}', [ProjectController::class, 'show'])->name('projects.show');
     Route::get('projects/{project:key}/settings', [ProjectController::class, 'edit'])->name('projects.edit');
+    Route::get('projects/{project:key}/settings/members', [ProjectMemberController::class, 'index'])->name('projects.members.index');
+    Route::get('projects/{project:key}/settings/categories', [CategoryController::class, 'index'])->name('projects.categories.index');
     Route::patch('projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
     Route::post('projects/{project:key}/images', [ImageController::class, 'store'])->name('projects.images.store');

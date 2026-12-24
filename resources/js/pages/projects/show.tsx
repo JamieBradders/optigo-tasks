@@ -36,7 +36,6 @@ import {
     CreateTaskDialog,
     isCreateTaskShortcut,
 } from '@/components/create-task-dialog';
-import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
 import { StatusPill } from '@/components/status-pill';
 import { StatusSwitcher } from '@/components/status-switcher';
 import { AssigneeAvatars } from '@/components/task-assignees';
@@ -52,7 +51,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { placeTask } from '@/lib/board';
 import { STATUS_CLASSES } from '@/lib/status';
 import { cn } from '@/lib/utils';
-import { edit } from '@/routes/projects';
+import { index as categoriesIndex } from '@/routes/projects/categories';
 import type {
     BoardTask,
     Category,
@@ -99,7 +98,7 @@ export default function ShowProject({
         headerLinks: [
             {
                 title: 'Categories',
-                href: `${edit.url(project)}#${CATEGORIES_SECTION_ID}`,
+                href: categoriesIndex(project),
                 icon: Tag,
             },
         ],

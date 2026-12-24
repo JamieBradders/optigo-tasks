@@ -1,22 +1,21 @@
 import { router, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
-import { useState } from 'react';
+import type { FormEvent, RefObject } from 'react';
+import { useRef, useState } from 'react';
 import CategoryController from '@/actions/App/Http/Controllers/CategoryController';
 import { CategoryChip, CategorySwatch } from '@/components/category-chip';
-import Heading from '@/components/heading';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    AddPanel,
+    BUTTON_CLASSES,
+    FIELD_CLASSES,
+    ListIntro,
+    RowAction,
+    RowActions,
+    SettingsTable,
+} from '@/components/settings-parts';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -24,24 +23,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import type {
     Category,
     CategoryColor,
     CategoryColorOption,
     ProjectSummary,
 } from '@/types';
-
-type ProjectCategoriesProps = {
-    project: ProjectSummary;
-    categories: Category[];
-    colors: CategoryColorOption[];
-    nextColor: CategoryColor;
-};
-
-/**
- * The id of the Categories section in the Project's settings, for linking straight to it.
- */
-export const CATEGORIES_SECTION_ID = 'categories';
 
 /**
  * The Project's Categories in its settings, where any Member can create, rename, recolour and delete them.
@@ -51,25 +39,34 @@ export default function ProjectCategories({
     categories,
     colors,
     nextColor,
-}: ProjectCategoriesProps) {
+}: {
+    project: ProjectSummary;
+    categories: Category[];
+    colors: CategoryColorOption[];
+    nextColor: CategoryColor;
+}) {
     return (
-        <div id={CATEGORIES_SECTION_ID} className="space-y-6">
-            <Heading
-                variant="small"
-                title="Categories"
-                description="Coloured markers for grouping this project's tasks"
-            />
-
-            {/* Starting afresh once a Category is created moves the colour on to the palette's next one. */}
-            <CreateCategoryForm
-                key={nextColor}
-                project={project}
-                colors={colors}
-                defaultColor={nextColor}
-            />
+        <>
+            <ListIntro
+                description="Coloured labels for grouping tasks in this project."
+                action="New category"
+            >
+                {(close) => (
+                    <CreateCategoryForm
+                        project={project}
+                        colors={colors}
+                        defaultColor={nextColor}
+                        onClose={close}
+                    />
+                )}
+            </ListIntro>
 
             {categories.length > 0 && (
-                <ul className="divide-y rounded-lg border">
+                <SettingsTable
+                    columns={['Category', 'Colour']}
+                    phoneColumnClass="max-md:w-28"
+                    hasActions
+                >
                     {categories.map((category) => (
                         <CategoryRow
                             key={category.id}
@@ -78,41 +75,44 @@ export default function ProjectCategories({
                             colors={colors}
                         />
                     ))}
-                </ul>
+                </SettingsTable>
             )}
-        </div>
+        </>
     );
 }
 
 /**
- * A choice of colour from the palette, each shown as its swatch.
+ * A choice of colour from the palette, each shown as its dot and name.
  */
 function CategoryColorSelect({
-    id,
     colors,
     value,
     onChange,
-    disabled,
+    className,
     'aria-label': ariaLabel,
 }: {
-    id?: string;
     colors: CategoryColorOption[];
     value: CategoryColor;
     onChange: (color: CategoryColor) => void;
-    disabled?: boolean;
-    'aria-label'?: string;
+    className?: string;
+    'aria-label': string;
 }) {
     return (
         <Select
             value={value}
             onValueChange={(color) => onChange(color as CategoryColor)}
-            disabled={disabled}
         >
-            <SelectTrigger id={id} className="w-32" aria-label={ariaLabel}>
+            <SelectTrigger
+                aria-label={ariaLabel}
+                className={cn(
+                    'rounded-md px-2 max-md:data-[size=default]:h-11 [&>svg]:size-3.5 [&>svg]:opacity-100',
+                    className,
+                )}
+            >
                 <SelectValue />
             </SelectTrigger>
 
-            <SelectContent>
+            <SelectContent align="start">
                 {colors.map((color) => (
                     <SelectItem key={color.value} value={color.value}>
                         <CategorySwatch color={color.value} />
@@ -128,10 +128,12 @@ function CreateCategoryForm({
     project,
     colors,
     defaultColor,
+    onClose,
 }: {
     project: ProjectSummary;
     colors: CategoryColorOption[];
     defaultColor: CategoryColor;
+    onClose: () => void;
 }) {
     const form = useForm<{ name: string; color: CategoryColor }>({
         name: '',
@@ -143,45 +145,63 @@ function CreateCategoryForm({
 
         form.post(CategoryController.store.url(project), {
             preserveScroll: true,
-            onSuccess: () => form.reset('name'),
+            onSuccess: onClose,
         });
     };
 
     return (
-        <form onSubmit={submit} className="grid gap-2">
-            <Label htmlFor="category-name">New category</Label>
-
-            <div className="flex gap-2">
-                <Input
-                    id="category-name"
-                    value={form.data.name}
-                    onChange={(event) =>
-                        form.setData('name', event.target.value)
-                    }
-                    required
-                    maxLength={50}
-                    autoComplete="off"
-                    placeholder="e.g. Bug"
+        <AddPanel
+            onSubmit={submit}
+            error={
+                <InputError
+                    id="category-error"
+                    message={form.errors.name ?? form.errors.color}
+                    className="mt-2"
                 />
+            }
+        >
+            <Input
+                value={form.data.name}
+                onChange={(event) => form.setData('name', event.target.value)}
+                required
+                maxLength={50}
+                autoFocus
+                autoComplete="off"
+                placeholder="Name, such as Bug"
+                aria-label="Category name"
+                aria-invalid={form.errors.name !== undefined}
+                aria-describedby="category-error"
+                className={cn(
+                    FIELD_CLASSES,
+                    'w-auto flex-[1_1_180px] max-md:basis-full',
+                )}
+            />
 
-                <CategoryColorSelect
-                    colors={colors}
-                    value={form.data.color}
-                    onChange={(color) => form.setData('color', color)}
-                    aria-label="Colour"
-                />
+            <CategoryColorSelect
+                colors={colors}
+                value={form.data.color}
+                onChange={(color) => form.setData('color', color)}
+                aria-label="Colour"
+                className="border-field-border bg-background data-[size=default]:h-8.5 max-md:mr-auto dark:bg-background dark:hover:bg-background"
+            />
 
-                <Button
-                    type="submit"
-                    disabled={form.processing || form.data.name.trim() === ''}
-                    data-test="create-category-button"
-                >
-                    Add
-                </Button>
-            </div>
+            <Button
+                type="button"
+                variant="ghost"
+                onClick={onClose}
+                className={cn(BUTTON_CLASSES, 'px-2.5')}
+            >
+                Cancel
+            </Button>
 
-            <InputError message={form.errors.name ?? form.errors.color} />
-        </form>
+            <Button
+                type="submit"
+                disabled={form.processing}
+                className={BUTTON_CLASSES}
+            >
+                Add category
+            </Button>
+        </AddPanel>
     );
 }
 
@@ -194,134 +214,24 @@ function CategoryRow({
     category: Category;
     colors: CategoryColorOption[];
 }) {
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const nameRef = useRef<HTMLInputElement>(null);
     const [isRenaming, setIsRenaming] = useState(false);
-    const [isRecolouring, setIsRecolouring] = useState(false);
-    // The form holds only the name: the colour is sent as it currently is, since it may have changed since the row was shown.
-    const form = useForm({ name: category.name });
-    const url = CategoryController.update.url([project, category]);
+    const [isConfirming, setIsConfirming] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const stopRenaming = (): void => {
         setIsRenaming(false);
-        form.reset();
-        form.clearErrors();
-    };
-
-    const rename = (event: FormEvent<HTMLFormElement>): void => {
-        event.preventDefault();
-
-        form.transform((data) => ({ ...data, color: category.color }));
-        form.patch(url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setIsRenaming(false);
-                form.setDefaults();
-            },
-        });
+        triggerRef.current?.focus();
     };
 
     const recolour = (color: CategoryColor): void => {
         router.patch(
-            url,
+            CategoryController.update.url([project, category]),
             { name: category.name, color },
-            {
-                preserveScroll: true,
-                onStart: () => setIsRecolouring(true),
-                onFinish: () => setIsRecolouring(false),
-            },
+            { preserveScroll: true },
         );
     };
-
-    return (
-        <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-            {isRenaming ? (
-                <form
-                    onSubmit={rename}
-                    className="grid min-w-0 flex-1 gap-2"
-                    onKeyDown={(event) => {
-                        if (event.key === 'Escape') {
-                            stopRenaming();
-                        }
-                    }}
-                >
-                    <Label
-                        htmlFor={`category-${category.id}-name`}
-                        className="sr-only"
-                    >
-                        Name of {category.name}
-                    </Label>
-
-                    <div className="flex gap-2">
-                        <Input
-                            id={`category-${category.id}-name`}
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            required
-                            maxLength={50}
-                            autoComplete="off"
-                            autoFocus
-                            className="h-8"
-                        />
-
-                        <Button
-                            type="submit"
-                            disabled={form.processing || !form.isDirty}
-                        >
-                            Save
-                        </Button>
-
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={stopRenaming}
-                        >
-                            Cancel
-                        </Button>
-                    </div>
-
-                    <InputError message={form.errors.name} />
-                </form>
-            ) : (
-                <div className="min-w-0 flex-1">
-                    <CategoryChip category={category} />
-                </div>
-            )}
-
-            <div className="flex items-center gap-2">
-                <CategoryColorSelect
-                    colors={colors}
-                    value={category.color}
-                    onChange={recolour}
-                    disabled={isRecolouring}
-                    aria-label={`Colour of ${category.name}`}
-                />
-
-                {!isRenaming && (
-                    <Button
-                        variant="ghost"
-                        onClick={() => setIsRenaming(true)}
-                        data-test="rename-category-button"
-                    >
-                        Rename
-                    </Button>
-                )}
-
-                <DeleteCategory project={project} category={category} />
-            </div>
-        </li>
-    );
-}
-
-function DeleteCategory({
-    project,
-    category,
-}: {
-    project: ProjectSummary;
-    category: Category;
-}) {
-    const [isConfirming, setIsConfirming] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
 
     const deleteCategory = (): void => {
         router.delete(CategoryController.destroy.url([project, category]), {
@@ -333,39 +243,147 @@ function DeleteCategory({
     };
 
     return (
-        <Dialog open={isConfirming} onOpenChange={setIsConfirming}>
-            <DialogTrigger asChild>
-                <Button
-                    variant="ghost"
-                    className="text-danger-text"
-                    data-test="delete-category-button"
+        <tr>
+            <th scope="row">
+                {isRenaming ? (
+                    <RenameCategoryForm
+                        project={project}
+                        category={category}
+                        nameRef={nameRef}
+                        onClose={stopRenaming}
+                    />
+                ) : (
+                    <CategoryChip category={category} />
+                )}
+            </th>
+            <td>
+                <CategoryColorSelect
+                    colors={colors}
+                    value={category.color}
+                    onChange={recolour}
+                    aria-label={`Colour of ${category.name}`}
+                    className="-ml-2 border-transparent hover:bg-accent data-[size=default]:h-7.5 dark:bg-transparent dark:hover:bg-accent"
+                />
+            </td>
+            <td>
+                <RowActions
+                    name={category.name}
+                    triggerRef={triggerRef}
+                    onCloseAutoFocus={(event) => {
+                        // Choosing Rename opens the field, which the closing menu would otherwise take focus from.
+                        if (nameRef.current) {
+                            event.preventDefault();
+                            nameRef.current.focus();
+                        }
+                    }}
                 >
-                    Delete
-                </Button>
-            </DialogTrigger>
-
-            <DialogContent>
-                <DialogTitle>Delete the {category.name} category?</DialogTitle>
-                <DialogDescription>
-                    It will be removed from every task that has it. The tasks
-                    themselves are not affected.
-                </DialogDescription>
-
-                <DialogFooter className="gap-2">
-                    <DialogClose asChild>
-                        <Button variant="secondary">Cancel</Button>
-                    </DialogClose>
-
-                    <Button
+                    {isRenaming ? (
+                        <RowAction onSelect={() => setIsRenaming(false)}>
+                            Cancel renaming
+                        </RowAction>
+                    ) : (
+                        <RowAction onSelect={() => setIsRenaming(true)}>
+                            Rename
+                        </RowAction>
+                    )}
+                    <RowAction
                         variant="destructive"
-                        onClick={deleteCategory}
-                        disabled={isDeleting}
-                        data-test="confirm-delete-category-button"
+                        onSelect={() => setIsConfirming(true)}
                     >
-                        Delete category
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                        Delete
+                    </RowAction>
+                </RowActions>
+
+                <ConfirmDialog
+                    open={isConfirming}
+                    onOpenChange={setIsConfirming}
+                    returnFocusTo={triggerRef}
+                    title={`Delete the ${category.name} category?`}
+                    description="It’s removed from every task that has it. The tasks themselves stay."
+                    action="Delete category"
+                    onConfirm={deleteCategory}
+                    disabled={isDeleting}
+                />
+            </td>
+        </tr>
+    );
+}
+
+/**
+ * The field that takes the place of a Category's tag while it is renamed. Escape gives up.
+ */
+function RenameCategoryForm({
+    project,
+    category,
+    nameRef,
+    onClose,
+}: {
+    project: ProjectSummary;
+    category: Category;
+    nameRef: RefObject<HTMLInputElement | null>;
+    onClose: () => void;
+}) {
+    const form = useForm({ name: category.name });
+    const errorId = `category-${category.id}-error`;
+
+    const submit = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+
+        if (form.data.name === category.name) {
+            onClose();
+
+            return;
+        }
+
+        // The colour is sent as it currently is, since it can change while the name is being edited.
+        form.transform((data) => ({ ...data, color: category.color }));
+        form.patch(CategoryController.update.url([project, category]), {
+            preserveScroll: true,
+            onSuccess: onClose,
+        });
+    };
+
+    return (
+        <form
+            onSubmit={submit}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    onClose();
+                }
+            }}
+            className="pr-2"
+        >
+            <div className="flex flex-wrap gap-1">
+                <Input
+                    ref={nameRef}
+                    value={form.data.name}
+                    onChange={(event) =>
+                        form.setData('name', event.target.value)
+                    }
+                    required
+                    maxLength={50}
+                    autoComplete="off"
+                    aria-label={`New name for ${category.name}`}
+                    aria-invalid={form.errors.name !== undefined}
+                    aria-describedby={errorId}
+                    className={cn(FIELD_CLASSES, 'w-auto flex-[0_1_220px]')}
+                />
+
+                <Button
+                    type="submit"
+                    variant="ghost"
+                    disabled={form.processing}
+                    className={cn(BUTTON_CLASSES, 'px-2.5 font-medium')}
+                >
+                    Save
+                </Button>
+            </div>
+
+            <InputError
+                id={errorId}
+                message={form.errors.name}
+                className="mt-2"
+            />
+        </form>
     );
 }

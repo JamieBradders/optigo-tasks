@@ -16,7 +16,7 @@ test('resending an invitation emails it again and restarts its 7 days', function
 
     $response = $this->actingAs($owner)->post(route('projects.invitations.resend', [$project, $invitation]));
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.members.index', $project));
     expect($invitation->fresh())
         ->expires_at->toDateTimeString()->toBe('2026-12-27 10:00:00')
         ->token->toBe($invitation->token);

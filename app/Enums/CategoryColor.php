@@ -19,11 +19,11 @@ enum CategoryColor: string
     case Gray = 'gray';
 
     /**
-     * Get the human-readable name of the colour.
+     * Get the human-readable name of the colour, in British spelling.
      */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return $this === self::Gray ? 'Grey' : ucfirst($this->value);
     }
 
     /**

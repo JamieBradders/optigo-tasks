@@ -201,7 +201,7 @@ test('a category tag looks the same on a card, in the task dialog and in the pro
 })->with([
     'card' => [fn (Task $task): string => route('projects.show', $task->project), CARD],
     'dialog' => [fn (Task $task): string => route('projects.tasks.show', [$task->project, $task]), '[role="dialog"]'],
-    'settings' => [fn (Task $task): string => route('projects.edit', $task->project), '#categories'],
+    'settings' => [fn (Task $task): string => route('projects.categories.index', $task->project), 'main'],
 ]);
 
 test('a long category is cut off in the task dialog on a phone', function () {

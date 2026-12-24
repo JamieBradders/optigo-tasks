@@ -88,7 +88,7 @@ export default function CreateProject({
                                     required
                                     maxLength={5}
                                     autoComplete="off"
-                                    className="w-32 font-mono uppercase"
+                                    className="w-32"
                                     placeholder="OPT"
                                 />
 
@@ -99,7 +99,7 @@ export default function CreateProject({
                                         <>
                                             {' '}
                                             Tasks will look like{' '}
-                                            <span className="font-mono text-foreground">
+                                            <span className="whitespace-nowrap text-foreground">
                                                 {key}-1
                                             </span>
                                             .

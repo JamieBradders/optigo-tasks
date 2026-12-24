@@ -5,43 +5,43 @@ import type { Category, CategoryColor } from '@/types';
 const COLOR_CLASSES: Record<CategoryColor, { chip: string; swatch: string }> = {
     red: {
         chip: 'bg-category-red text-category-red-foreground',
-        swatch: 'bg-red-500',
+        swatch: 'bg-category-red-dot',
     },
     orange: {
         chip: 'bg-category-orange text-category-orange-foreground',
-        swatch: 'bg-orange-500',
+        swatch: 'bg-category-orange-dot',
     },
     amber: {
         chip: 'bg-category-amber text-category-amber-foreground',
-        swatch: 'bg-amber-500',
+        swatch: 'bg-category-amber-dot',
     },
     green: {
         chip: 'bg-category-green text-category-green-foreground',
-        swatch: 'bg-green-500',
+        swatch: 'bg-category-green-dot',
     },
     teal: {
         chip: 'bg-category-teal text-category-teal-foreground',
-        swatch: 'bg-teal-500',
+        swatch: 'bg-category-teal-dot',
     },
     sky: {
         chip: 'bg-category-sky text-category-sky-foreground',
-        swatch: 'bg-sky-500',
+        swatch: 'bg-category-sky-dot',
     },
     blue: {
         chip: 'bg-category-blue text-category-blue-foreground',
-        swatch: 'bg-blue-500',
+        swatch: 'bg-category-blue-dot',
     },
     violet: {
         chip: 'bg-category-violet text-category-violet-foreground',
-        swatch: 'bg-violet-500',
+        swatch: 'bg-category-violet-dot',
     },
     pink: {
         chip: 'bg-category-pink text-category-pink-foreground',
-        swatch: 'bg-pink-500',
+        swatch: 'bg-category-pink-dot',
     },
     gray: {
         chip: 'bg-category-gray text-category-gray-foreground',
-        swatch: 'bg-gray-500',
+        swatch: 'bg-category-gray-dot',
     },
 };
 
@@ -58,7 +58,7 @@ export function CategorySwatch({
     return (
         <span
             className={cn(
-                'inline-block size-3 shrink-0 rounded-full',
+                'inline-block size-2.5 shrink-0 rounded-full',
                 COLOR_CLASSES[color].swatch,
                 className,
             )}

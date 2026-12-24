@@ -94,6 +94,14 @@ class Invitation extends Model
     }
 
     /**
+     * Get how many days the Invitation has left, rounded up, or 0 once it has expired.
+     */
+    public function daysLeft(): int
+    {
+        return max(0, (int) ceil(now()->diffInDays($this->expires_at)));
+    }
+
+    /**
      * Determine whether the given user's account has the email the Invitation was sent to.
      */
     public function isAddressedTo(User $user): bool

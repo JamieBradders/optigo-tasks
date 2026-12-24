@@ -22,7 +22,7 @@ test('the owner transfers ownership to a member and stays a member', function ()
         'owner_id' => $member->id,
     ]);
 
-    $response->assertRedirect(route('projects.edit', $project));
+    $response->assertRedirect(route('projects.members.index', $project));
     expect($project->fresh()->owner_id)->toBe($member->id);
     expect($project->hasMember($owner))->toBeTrue();
 });

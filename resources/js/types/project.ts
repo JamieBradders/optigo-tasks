@@ -93,13 +93,20 @@ export type ProjectMemberListing = {
 
 /**
  * An Invitation as the Project's settings list it. `expires_at` is an ISO 8601 time, and `expires_on` its date formatted on the server,
- * so server and browser render the same text. `url` is the link to accept it, given only to the Owner, who can copy and share it.
+ * so server and browser render the same text. `expires_in_days` is rounded up, and 0 once it has expired. `url` is the link to accept it, given only to the Owner, who can copy and share it.
  */
 export type PendingInvitation = {
     id: number;
     email: string;
     expires_at: string;
     expires_on: string;
+    expires_in_days: number;
     is_expired: boolean;
     url: string | null;
+};
+
+/** How many Members and Categories a Project has, shown beside the names of its settings' tabs. */
+export type ProjectSettingsCounts = {
+    members: number;
+    categories: number;
 };

@@ -106,6 +106,7 @@
     --primary-idle: #75746f;
     --separator: #a3a29d;
     --hover-tint: rgb(36 36 34 / 0.06);
+    --field-border: #8f8e89;
     --danger-text: #b32f25;
     --due-late: #b8322a;
     --due-soon: #955800;
@@ -153,6 +154,18 @@
     --category-gray: #e7e6e2;
     --category-gray-foreground: #55544f;
 
+    /* Category dots, for choosing a colour. The same in both schemes. */
+    --category-red-dot: #d9574e;
+    --category-orange-dot: #de8240;
+    --category-amber-dot: #d1a126;
+    --category-green-dot: #5e9f78;
+    --category-teal-dot: #3f9c94;
+    --category-sky-dot: #4a9bd4;
+    --category-blue-dot: #4f74c4;
+    --category-violet-dot: #9a7cbf;
+    --category-pink-dot: #d56a9f;
+    --category-gray-dot: #8e8d88;
+
     /* Shadows, which draw the edges of cards and dialogs as well as lifting them */
     --elevation-card:
         0 0 0 1px rgb(36 36 34 / 0.08), 0 1px 2px rgb(36 36 34 / 0.05);
@@ -160,6 +173,8 @@
         0 0 0 1px rgb(36 36 34 / 0.16), 0 2px 5px rgb(36 36 34 / 0.07);
     --elevation-dialog:
         0 0 0 1px rgb(36 36 34 / 0.06), 0 24px 60px -12px rgb(28 28 26 / 0.35);
+    --elevation-menu:
+        0 0 0 1px rgb(36 36 34 / 0.1), 0 8px 24px -6px rgb(28 28 26 / 0.22);
 }
 
 .dark {
@@ -202,6 +217,7 @@
     --primary-idle: oklch(0.708 0 0);
     --separator: oklch(0.556 0 0);
     --hover-tint: rgb(255 255 255 / 0.1);
+    --field-border: oklch(0.556 0 0);
     --danger-text: oklch(0.704 0.191 22.216);
     --due-late: oklch(0.704 0.191 22.216);
     --due-soon: oklch(0.769 0.188 70.08);
@@ -257,6 +273,8 @@
         0 0 0 1px rgb(255 255 255 / 0.24), 0 2px 5px rgb(0 0 0 / 0.5);
     --elevation-dialog:
         0 0 0 1px rgb(255 255 255 / 0.12), 0 24px 60px -12px rgb(0 0 0 / 0.8);
+    --elevation-menu:
+        0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 24px -6px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -265,6 +283,7 @@
     --color-primary-idle: var(--primary-idle);
     --color-separator: var(--separator);
     --color-hover-tint: var(--hover-tint);
+    --color-field-border: var(--field-border);
     --color-danger-text: var(--danger-text);
     --color-due-late: var(--due-late);
     --color-due-soon: var(--due-soon);
@@ -309,10 +328,21 @@
     --color-category-pink-foreground: var(--category-pink-foreground);
     --color-category-gray: var(--category-gray);
     --color-category-gray-foreground: var(--category-gray-foreground);
+    --color-category-red-dot: var(--category-red-dot);
+    --color-category-orange-dot: var(--category-orange-dot);
+    --color-category-amber-dot: var(--category-amber-dot);
+    --color-category-green-dot: var(--category-green-dot);
+    --color-category-teal-dot: var(--category-teal-dot);
+    --color-category-sky-dot: var(--category-sky-dot);
+    --color-category-blue-dot: var(--category-blue-dot);
+    --color-category-violet-dot: var(--category-violet-dot);
+    --color-category-pink-dot: var(--category-pink-dot);
+    --color-category-gray-dot: var(--category-gray-dot);
 
     --shadow-card: var(--elevation-card);
     --shadow-card-hovered: var(--elevation-card-hovered);
     --shadow-dialog: var(--elevation-dialog);
+    --shadow-menu: var(--elevation-menu);
 }
 
 @layer base {

@@ -1,0 +1,165 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions: {}
+
+# One release at a time, so that two cannot race to move the `latest` tag.
+concurrency:
+  group: release
+
+env:
+  IMAGE: ghcr.io/jamiebradders/optigo-tasks
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      stable: ${{ steps.version.outputs.stable }}
+
+    steps:
+      - name: Read the Version from the Tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::$TAG is not a version. Use a tag such as v1.2.3, or v1.2.3-beta.1 for a test version."
+            exit 1
+          fi
+
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "stable=$([[ -z "${BASH_REMATCH[2]}" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: [version, checks]
+    runs-on: ${{ matrix.runner }}
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - platform: amd64
+            runner: ubuntu-latest
+          - platform: arm64
+            runner: ubuntu-24.04-arm
+
+    # Each platform's job fills in only its own digest.
+    outputs:
+      amd64: ${{ steps.digest.outputs.amd64 }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Sign in to the Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build the Image and Push It Without a Tag
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/${{ matrix.platform }}
+          build-args: APP_VERSION=${{ needs.version.outputs.version }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Pass on the Digest
+        id: digest
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$PLATFORM=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+
+    permissions:
+      packages: write
+
+    outputs:
+      reference: ${{ steps.publish.outputs.reference }}
+
+    steps:
+      - name: Sign in to the Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish One Image for Both Platforms
+        id: publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          STABLE: ${{ needs.version.outputs.stable }}
+          AMD64: ${{ needs.build.outputs.amd64 }}
+          ARM64: ${{ needs.build.outputs.arm64 }}
+        run: |
+          tags=(--tag "$IMAGE:$VERSION")
+          if [[ "$STABLE" == true ]]; then
+            tags+=(--tag "$IMAGE:latest")
+          fi
+
+          docker buildx imagetools create "${tags[@]}" \
+            "$IMAGE@${AMD64:?The Intel image has no digest}" "$IMAGE@${ARM64:?The ARM image has no digest}"
+
+          # The digest of the combined image, which is the one that works on both platforms.
+          digest="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')"
+          reference="$IMAGE:$VERSION@${digest:?The combined image has no digest}"
+          echo "reference=$reference" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Published $VERSION"
+            echo
+            echo 'Use this image in the Umbrel package. It works on Intel and ARM:'
+            echo
+            echo '```'
+            echo "$reference"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # A job of its own, with no access to the registry, so that it sees what the public sees and can be run again alone.
+  check-public:
+    needs: publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check That Anyone Can Download the Image
+        env:
+          REFERENCE: ${{ needs.publish.outputs.reference }}
+        run: |
+          if docker pull --quiet "$REFERENCE"; then
+            echo 'Anyone can download it without signing in.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          problem='The image cannot be downloaded without signing in'
+          advice='It is published, but Umbrel cannot install it yet. If the log says "denied" or "unauthorized", make the optigo-tasks package public in its settings on GitHub. Then run this job again.'
+          echo "::error title=$problem::$advice"
+          printf '## %s\n\n%s\n' "$problem" "$advice" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

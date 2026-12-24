@@ -1,5 +1,5 @@
-import { Editor } from '@tiptap/core';
-import type { Extensions, JSONContent } from '@tiptap/core';
+import { Editor, getExtensionField } from '@tiptap/core';
+import type { Extensions, JSONContent, MarkdownTokenizer } from '@tiptap/core';
 import { FileHandler } from '@tiptap/extension-file-handler';
 import { Image } from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extension-placeholder';
@@ -12,6 +12,7 @@ import { Mention } from '@/components/extensions/mention';
 import { insertUploadedImages } from '@/lib/image-uploads';
 import type { UploadImage } from '@/lib/image-uploads';
 import { membersMatching } from '@/lib/mentions';
+import { withExactItemContent } from '@/lib/numbered-lists';
 import type { ProjectMember } from '@/types';
 
 /**
@@ -32,10 +33,10 @@ const ImageByUrl = Image.extend({
 /**
  * Text at the start of a line that Markdown would read as a heading, a list, a divider, an underline that makes the line above a heading,
  * or the row under a table's header. The character to escape comes straight after the first group. Tiptap already escapes the others,
- * such as `*`, `>` and backticks.
+ * such as `*`, `>` and backticks. Tiptap also numbers lists with letters and Roman numerals, so `J. Smith` would be one.
  */
 const BLOCK_MARKER =
-    /^([ \t]*(?:\d+(?=[.)](?:\s|$))|(?=#{1,6}(?:\s|$)|[-+](?:\s|$)|-[-|: \t]*$|=+[ \t]*$|[|:][|: \t]*-[-|: \t]*$)))/gm;
+    /^([ \t]*(?:(?:\d+|[ivxlcdm]+|[a-z]{1,2})(?=[.)](?:\s|$))|(?=#{1,6}(?:\s|$)|[-+](?:\s|$)|-[-|: \t]*$|=+[ \t]*$|[|:][|: \t]*-[-|: \t]*$)))/gim;
 
 /** Four or more columns of space before a paragraph's text, which Markdown would read as a code block. */
 const CODE_INDENT = /^(?: {4}| {0,3}\t)(?=[ \t]*\S)/;
@@ -60,7 +61,7 @@ function lengthenFences(markdown: string, code: string): string {
     return `${extra}${markdown}${extra}`;
 }
 
-/** Tiptap's standard formatting, with paragraphs and code blocks saved so that text that looks like Markdown stays as it was written. */
+/** Tiptap's standard formatting, with paragraphs, code blocks and numbered lists corrected so that they reopen as they were written. */
 const SafelySavedStarterKit = StarterKit.extend({
     addExtensions() {
         return (this.parent?.() ?? []).map((extension) => {
@@ -82,6 +83,17 @@ const SafelySavedStarterKit = StarterKit.extend({
                             helpers.renderChildren(node.content ?? []),
                         );
                     },
+                });
+            }
+
+            if (extension.name === 'orderedList') {
+                const tokenizer = getExtensionField<MarkdownTokenizer>(
+                    extension,
+                    'markdownTokenizer',
+                );
+
+                return extension.extend({
+                    markdownTokenizer: withExactItemContent(tokenizer),
                 });
             }
 

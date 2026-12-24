@@ -14,7 +14,7 @@ Local development stays on Laravel Herd. Do **not** install Laravel Sail or chan
 ## Milestones
 
 1. **Running on the owner's Umbrel**, starting at version `0.1.0`: phases 1 to 5 and 7, except the automated store pull request in phase 4. The tickets are in `docs/tickets/umbrel`.
-2. **Public release**: phase 6, the AGPL-3.0 licence, opening the source repository, and automated store pull requests.
+2. **Public release**: phase 6, opening the source repository, and automated store pull requests.
 
 ## Decisions
 
@@ -33,7 +33,9 @@ Local development stays on Laravel Herd. Do **not** install Laravel Sail or chan
 | Contributions                   | Issues are open to everyone. Pull requests are limited to collaborators, through GitHub's repository settings         |
 | Source repository               | Private until milestone 2. The image and store repository are public, and the image contains the PHP source           |
 
-Must be finished before the first release: ticket 18 (saved text turning into formatting), ticket 19 (simultaneous changes and SQLite locking), ticket 27 (PHPStan errors, which fail CI) and ticket 65 (numbered lists changing each time they are saved).
+Must be finished before the first release: ticket 18 (saved text turning into formatting), ticket 27 (PHPStan errors, which fail CI) and ticket 65 (numbered lists changing each time they are saved).
+
+Can follow in a later update, because the owner is the only person using the app at first: ticket 19 (simultaneous changes and SQLite locking), ticket 55 (simultaneous first registrations) and ticket 57 (the app's name). Finish 19 and 55 before anyone else uses the app.
 
 ## Project values
 
@@ -67,7 +69,7 @@ Must be finished before the first release: ticket 18 (saved text turning into fo
 - There are no `env()` calls outside `config/`, forced HTTPS or secure-only cookies. `/up` exists.
 - Passkeys accept only the origin in `APP_URL`, and browsers allow them only over HTTPS or on localhost.
 - No `.env`, database or key files, or matches for common secret patterns, were found in git history.
-- There is no `LICENSE` or README. PHPStan reports five errors (ticket 27).
+- There is no README. PHPStan reports five errors (ticket 27).
 
 ---
 
@@ -386,7 +388,7 @@ Add `docs/RELEASING.md` covering versioning, the release steps, the store pull r
 - Users may skip versions, so every upgrade path must work.
 - Stop using a column in one release and drop it in a later one.
 
-Add the AGPL-3.0 `LICENSE`, and correct the licence in `composer.json`, which still says MIT.
+The AGPL-3.0 `LICENSE` is in place, and `composer.json` and the image's label name it as `AGPL-3.0-only`.
 
 ---
 

@@ -108,6 +108,21 @@ function saveAndReopen(...content: JSONContent[]): {
     return { written, reopened: markdownToDocument(saved) };
 }
 
+/** The document after it has been saved and opened again five times, as when a Member keeps editing another part of it. */
+function saveAndReopenFiveTimes(...content: JSONContent[]): {
+    written: JSONContent;
+    reopened: JSONContent;
+} {
+    const { written, reopened } = saveAndReopen(...content);
+    let latest = reopened;
+
+    for (let save = 2; save <= 5; save++) {
+        latest = saveAndReopen(...(latest.content ?? [])).reopened;
+    }
+
+    return { written, reopened: latest };
+}
+
 /** A paragraph with a hard break (Shift+Enter) between its lines. */
 function paragraph(...lines: string[]): JSONContent {
     return {
@@ -131,6 +146,14 @@ function bulletedList(...content: JSONContent[]): JSONContent {
     return { type: 'bulletList', content: [{ type: 'listItem', content }] };
 }
 
+function numberedList(start: number, ...items: JSONContent[][]): JSONContent {
+    return {
+        type: 'orderedList',
+        attrs: { start, type: null },
+        content: items.map((content) => ({ type: 'listItem', content })),
+    };
+}
+
 function quote(...content: JSONContent[]): JSONContent {
     return { type: 'blockquote', content };
 }
@@ -145,6 +168,9 @@ describe('plain text that looks like Markdown', () => {
         '2026. A year to remember',
         '1) hello',
         '1.',
+        'J. Smith',
+        'a) hello',
+        'iv. hello',
         '- hello',
         '- [ ] hello',
         '-',
@@ -237,6 +263,167 @@ describe('code blocks containing backticks', () => {
         );
 
         expect(reopened).toEqual(written);
+    });
+});
+
+describe('numbered lists saved again and again', () => {
+    const contents: [string, JSONContent[]][] = [
+        [
+            'a code block with indented and blank lines',
+            [codeBlock('if (dry) {\n    paint();\n\n    wait();\n}')],
+        ],
+        ['a code block of numbered lines', [codeBlock('1. Sand\n2. Paint')]],
+        [
+            'three more paragraphs',
+            [paragraph('Second'), paragraph('Third'), paragraph('Fourth')],
+        ],
+        [
+            'a code block between paragraphs',
+            [paragraph('Before'), codeBlock('paint();'), paragraph('After')],
+        ],
+        [
+            'a paragraph after a nested numbered list',
+            [numberedList(1, [paragraph('Nested')]), paragraph('After')],
+        ],
+        [
+            'a nested numbered list that starts at 9 below a paragraph',
+            [paragraph('Second'), numberedList(9, [paragraph('Nested')])],
+        ],
+        [
+            'a nested numbered list that starts at 9 below a quote',
+            [
+                quote(paragraph('Second')),
+                numberedList(9, [paragraph('Nested')]),
+            ],
+        ],
+        [
+            'formatted text in later paragraphs',
+            [
+                {
+                    type: 'paragraph',
+                    content: [
+                        { type: 'text', text: 'Use ' },
+                        {
+                            type: 'text',
+                            text: 'sand',
+                            marks: [{ type: 'bold' }],
+                        },
+                        { type: 'text', text: ' and ' },
+                        {
+                            type: 'text',
+                            text: 'paint()',
+                            marks: [{ type: 'code' }],
+                        },
+                    ],
+                },
+                paragraph('Above', '# below'),
+            ],
+        ],
+        [
+            'a code block with a numbered line between lines of backticks',
+            [codeBlock('```\n````\n9. Paint\n```')],
+        ],
+        [
+            'a code block with a numbered line below another line',
+            [codeBlock('Steps\n9. Paint')],
+        ],
+        [
+            'a nested numbered list with its own code and paragraphs',
+            [
+                numberedList(
+                    1,
+                    [paragraph('Nested'), codeBlock('paint();')],
+                    [paragraph('One'), paragraph('Two'), paragraph('Three')],
+                ),
+            ],
+        ],
+    ];
+
+    describe.each([1, 9, 10, 100])('numbered from %i', (start) => {
+        it.each(contents)('keep %s', (_, content) => {
+            const list = numberedList(
+                start,
+                [paragraph('First'), ...content],
+                [paragraph('Last')],
+            );
+            const { written, reopened } = saveAndReopenFiveTimes(
+                list,
+                quote(list),
+                bulletedList(paragraph('Outer'), list),
+                numberedList(1, [paragraph('Outer'), list]),
+            );
+
+            expect(reopened).toEqual(written);
+        });
+    });
+
+    it('keep empty items', () => {
+        const { written, reopened } = saveAndReopenFiveTimes(
+            numberedList(
+                1,
+                [{ type: 'paragraph' }],
+                [paragraph('Sand')],
+                [{ type: 'paragraph' }],
+                [paragraph('Paint')],
+            ),
+        );
+
+        expect(reopened).toEqual(written);
+    });
+
+    it('stay the same inside a task list', () => {
+        const { written, reopened } = saveAndReopenFiveTimes({
+            type: 'taskList',
+            content: [
+                {
+                    type: 'taskItem',
+                    attrs: { checked: false },
+                    content: [
+                        paragraph('Outer'),
+                        numberedList(1, [
+                            paragraph('First'),
+                            paragraph('Second'),
+                            paragraph('Third'),
+                            codeBlock('if (dry) {\n    paint();\n}'),
+                        ]),
+                    ],
+                },
+            ],
+        });
+
+        expect(reopened).toEqual(written);
+    });
+
+    it.each([
+        [
+            'nested bullets',
+            '1. Sand\n  - Coarse\n    - Slowly',
+            '1. Sand\n   - Coarse\n     - Slowly',
+        ],
+        [
+            'nested numbers',
+            '10. Sand\n  1. Coarse\n    1. Slowly',
+            '10. Sand\n    1. Coarse\n       1. Slowly',
+        ],
+        [
+            'indented code',
+            '1. Sand\n  ```\n  if\n    x\n  ```',
+            '1. Sand\n   ```\n   if\n     x\n   ```',
+        ],
+    ])(
+        'keep %s that were indented by less than the item',
+        (_, stored, saved) => {
+            expect(roundTrip(stored)).toBe(saved);
+        },
+    );
+
+    it.each([
+        ['formatting', '1. **Sand** the `door`\n2. Paint it'],
+        ['a nested bulleted list', '1. Sand\n   - Coarse\n   - Fine\n2. Paint'],
+        ['a start other than 1', '5. Sand\n6. Paint'],
+        ['letters', 'a. Sand\nb. Paint'],
+    ])('keep %s unchanged', (_, markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
     });
 });
 

@@ -52,12 +52,19 @@ in_image() {
     docker compose run --rm --no-deps --no-TTY --entrypoint sh web -c "$1"
 }
 
-docker compose build
+docker compose build --build-arg APP_VERSION=1.2.3
 docker compose down --volumes --remove-orphans >/dev/null 2>&1
 
 # What is in the image
 [ "$(in_image 'echo "$(id -u):$(id -g)"')" = '1000:1000' ] || fail 'runs as user and group 1000'
 pass 'runs as user and group 1000'
+
+[ "$(in_image 'echo "$APP_VERSION"')" = '1.2.3' ] || fail 'knows its version'
+pass 'knows its version'
+
+labels="$(docker image inspect optigo-tasks:local --format '{{index .Config.Labels "org.opencontainers.image.title"}} {{index .Config.Labels "org.opencontainers.image.version"}}')"
+[ "$labels" = 'OptiGo Tasks 1.2.3' ] || fail "is labelled with its own name and version, but found: $labels"
+pass 'is labelled with its own name and version'
 
 unwanted="$(in_image 'cd /var/www/html && ls -d .env* .git .claude node_modules public/hot 2>/dev/null; find . -name "*.sqlite*" -not -path "./vendor/*"; find storage/app storage/logs storage/inertia-devtools -type f -not -name .gitignore 2>/dev/null; true')"
 [ -z "$unwanted" ] || fail "leaves out private and development files, but found: $unwanted"

@@ -44,6 +44,16 @@ ENV APP_NAME="OptiGo Tasks" \
     TRUSTED_PROXY=off \
     AUTORUN_LARAVEL_MIGRATION=false \
     HEALTHCHECK_PATH=/up
+# Without these, the image would carry the base image's name, version and licence.
+LABEL org.opencontainers.image.title="OptiGo Tasks" \
+    org.opencontainers.image.description="Plan and track work in Projects and Tasks, on your own server." \
+    org.opencontainers.image.version="${APP_VERSION}" \
+    org.opencontainers.image.licenses="AGPL-3.0-only" \
+    org.opencontainers.image.authors="Jamie Bradley" \
+    org.opencontainers.image.vendor="OptiGo" \
+    org.opencontainers.image.url="https://github.com/JamieBradders/optigo-project-manager" \
+    org.opencontainers.image.source="https://github.com/JamieBradders/optigo-project-manager" \
+    org.opencontainers.image.documentation="https://github.com/JamieBradders/optigo-project-manager"
 COPY --from=vendor --chown=www-data:www-data /var/www/html ./
 COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build
 COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/

@@ -107,7 +107,7 @@ Ticket 19 covers this. Set a busy timeout and WAL journal mode through the SQLit
 
 ## Phase 2: Production image
 
-> Built in ticket 58. The files in the repository replace the samples below, except for the database backup (2.3), which is ticket 59.
+> Built in ticket 58. The files in the repository replace the samples below.
 
 ### 2.1 `.dockerignore`
 
@@ -169,7 +169,9 @@ COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/
 - Match the Node image's Debian release to the base image's.
 - Confirm that `npm ci` installs the right native packages on ARM; `package.json` lists only x64 ones as optional dependencies.
 
-### 2.3 `docker/entrypoint.d/40-prepare-data.sh`
+### 2.3 `docker/entrypoint.d/40-update-database.sh`
+
+> Built in ticket 59. It runs `php artisan app:update-database`, which also runs the migrations, in place of the base image. A backup is named `-unfinished-update` until its update succeeds, so that a container restarting after a failed update does not replace it.
 
 This runs before the base image's `50-laravel-automations.sh`. It should act only when `AUTORUN_ENABLED=true` and:
 
@@ -191,7 +193,7 @@ Make it safe to run on every start. The base image's docs say startup scripts ar
 
 ## Phase 3: Generic `compose.yaml`
 
-> Built in ticket 58. The files in the repository replace the samples below, except for the database backup (2.3), which is ticket 59.
+> Built in ticket 58. The files in the repository replace the samples below.
 
 ```yaml
 services:

@@ -151,7 +151,7 @@ class Task extends Model
     /**
      * Get the Task Identifier: the Project's Key and the Task's number, e.g. OPT-42.
      *
-     * @return Attribute<string, never>
+     * @return Attribute<non-falsy-string, never>
      */
     protected function identifier(): Attribute
     {

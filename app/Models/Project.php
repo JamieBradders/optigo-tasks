@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * @property int $id
@@ -95,7 +96,7 @@ class Project extends Model
      *
      * The number is claimed first: claiming it locks the Project's row, so concurrent additions queue up and each sees the column's true top.
      *
-     * @param  array{title: string, status: Status|string}  $attributes
+     * @param  array{title: string, description?: string|null, status: Status|string}  $attributes
      */
     public function addTask(array $attributes, User $creator): Task
     {
@@ -107,7 +108,7 @@ class Project extends Model
             $topPosition = $this->tasks()->where('status', $task->status)->min('position');
             $task->position = $topPosition === null ? 0 : $topPosition - 1;
 
-            return $this->tasks()->save($task);
+            return $this->tasks()->save($task) ?: throw new RuntimeException('The Task could not be saved.');
         });
     }
 

@@ -7,6 +7,7 @@ use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ImageController extends Controller
@@ -17,6 +18,10 @@ class ImageController extends Controller
     public function store(StoreImageRequest $request, Project $project): JsonResponse
     {
         $path = $request->file('image')->store($project->imagesDirectory(), 'local');
+
+        if ($path === false) {
+            throw new RuntimeException('The image could not be saved.');
+        }
 
         return response()->json([
             'url' => route('projects.images.show', [$project, basename($path)], absolute: false),

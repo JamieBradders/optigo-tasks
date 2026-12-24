@@ -23,7 +23,7 @@ services:
             DB_CONNECTION: sqlite
             DB_DATABASE: /data/database.sqlite
             QUEUE_CONNECTION: sync
-            # Runs the database migrations on every start.
+            # Updates the database when a new version starts. The three newest backups from before an update are in /data/backups.
             AUTORUN_ENABLED: 'true'
         volumes:
             - app-data:/data

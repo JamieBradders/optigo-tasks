@@ -22,7 +22,7 @@ class TaskFactory extends Factory
     {
         return [
             'project_id' => Project::factory(),
-            'number' => fn (array $attributes): int => Project::findOrFail($attributes['project_id'])->claimNextTaskNumber(),
+            'number' => fn (array $attributes): int => Project::query()->whereKey($attributes['project_id'])->firstOrFail()->claimNextTaskNumber(),
             'title' => fake()->sentence(4),
             'status' => Status::Todo,
             'position' => 0,

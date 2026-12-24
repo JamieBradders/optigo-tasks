@@ -76,6 +76,18 @@ test('a new task goes to the top of its column', function () {
     );
 });
 
+test('a task that cannot be saved does not use up a number', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    Task::creating(fn (): bool => false);
+
+    expect(fn () => $project->addTask(['title' => 'Write the release notes', 'status' => Status::Todo], $user))
+        ->toThrow(RuntimeException::class, 'The Task could not be saved.');
+
+    $this->assertDatabaseEmpty('tasks');
+    expect($project->fresh()->last_task_number)->toBe(0);
+});
+
 test('each project numbers its tasks in its own sequence', function () {
     $user = User::factory()->create();
     $optigo = Project::factory()->hasAttached($user, [], 'members')->create(['key' => 'OPT']);

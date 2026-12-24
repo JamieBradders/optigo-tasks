@@ -27,7 +27,11 @@ class TaskController extends Controller
     public function store(StoreTaskRequest $request, Project $project): RedirectResponse
     {
         DB::transaction(function () use ($request, $project): void {
-            $task = $project->addTask($request->safe()->only(['title', 'description', 'status']), $request->user());
+            $task = $project->addTask([
+                'title' => $request->safe()->string('title')->value(),
+                'description' => $request->validated('description'),
+                'status' => $request->safe()->string('status')->value(),
+            ], $request->user());
 
             $task->assignees()->attach($request->validated('assignee_ids', []));
             $task->categories()->attach($request->validated('category_ids', []));

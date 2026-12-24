@@ -145,20 +145,60 @@ pass "errors go to the container's log"
 docker compose down --volumes >/dev/null 2>&1
 remove_seeded_install
 
-# Start a new container on the same data, with the given extra options.
-start_seeded_install() {
+# Start a new container on the same data, with the given extra options, without waiting for it.
+run_seeded_install() {
     docker rm --force "$seeded_install" >/dev/null 2>&1 || true
     docker run --detach --name "$seeded_install" --publish "$APP_PORT:8080" --volume "$seeded_install:/data" \
         --env APP_URL="$base_url" --env DB_CONNECTION=sqlite --env DB_DATABASE=/data/database.sqlite \
         --env QUEUE_CONNECTION=sync --env AUTORUN_ENABLED=true "$@" optigo-tasks:local >/dev/null
+}
 
+# Wait until the part of the container's state given as a Docker template has the given value.
+wait_for_state() {
     for _ in $(seq 60); do
-        if [ "$(docker inspect --format '{{.State.Health.Status}}' "$seeded_install")" = healthy ]; then
-            return
-        fi
+        [ "$(docker inspect --format "$1" "$seeded_install")" != "$2" ] || return 0
         sleep 1
     done
-    fail 'the install with a seed becomes healthy'
+    return 1
+}
+
+start_seeded_install() {
+    run_seeded_install "$@"
+    wait_for_state '{{.State.Health.Status}}' healthy || fail 'the install with a seed becomes healthy'
+}
+
+# Start it with something wrong, and expect it to stop by itself. Its log goes to $work_dir/log.
+expect_refuses_to_start() {
+    local description="$1"
+    shift
+    run_seeded_install "$@"
+    wait_for_state '{{.State.Status}}' exited || fail "$description"
+    [ "$(docker inspect --format '{{.State.ExitCode}}' "$seeded_install")" != 0 ] || fail "$description: exited without an error"
+    docker logs "$seeded_install" >"$work_dir/log" 2>&1
+    pass "$description"
+}
+
+expect_log_contains() {
+    grep -qF -- "$2" "$work_dir/log" || fail "$1"
+    pass "$1"
+}
+
+# List the backups in the install's data, one per line.
+backups() {
+    docker run --rm --volume "$seeded_install:/data" --entrypoint sh optigo-tasks:local -c 'ls /data/backups 2>/dev/null || true'
+}
+
+expect_backups_match() {
+    local found
+    found="$(backups)"
+    [[ "$found" =~ ^$2$ ]] || fail "$1, but found: $found"
+    pass "$1"
+}
+
+# Write a migration to $work_dir/$1.php that runs the PHP in $2.
+write_migration() {
+    echo "<?php return new class extends Illuminate\Database\Migrations\Migration { public function up(): void { $2 } };" >"$work_dir/$1.php"
+    chmod 644 "$work_dir/$1.php"
 }
 
 rm -f "$cookies"
@@ -196,5 +236,28 @@ expect_status 'with neither a key nor a seed, pages do not open' 500 "$(request 
 docker logs "$seeded_install" >"$work_dir/log" 2>&1
 grep -q 'MissingAppKeyException' "$work_dir/log" || fail 'because the key is missing'
 pass 'because the key is missing'
+
+# Updating, imitated by adding a migration to the image
+migration=/var/www/html/database/migrations/2099_01_01_000000_update.php
+[ -z "$(backups)" ] || fail 'starting and restarting one version makes no backups'
+pass 'starting and restarting one version makes no backups'
+
+write_migration broken 'throw new RuntimeException("The update is broken.");'
+expect_refuses_to_start 'an update that fails stops the app' \
+    --env APP_SECRET_SEED="$seed" --volume "$work_dir/broken.php:$migration:ro"
+expect_log_contains 'the log says what failed' 'The update is broken.'
+expect_log_contains 'and where the backup is' '/data/backups/database-'
+expect_refuses_to_start 'it stops again when restarted' \
+    --env APP_SECRET_SEED="$seed" --volume "$work_dir/broken.php:$migration:ro"
+expect_backups_match 'only the backup from before the first try is kept' 'database-[0-9-]+-unfinished-update\.sqlite'
+
+write_migration working 'Illuminate\Support\Facades\Schema::create("update_test", fn ($table) => $table->id());'
+start_seeded_install --env APP_SECRET_SEED="$seed" --volume "$work_dir/working.php:$migration:ro"
+expect_status 'a working update keeps people signed in' 200 "$(request "$base_url/projects/create")"
+expect_backups_match 'and its backup is kept' 'database-[0-9-]+\.sqlite'
+
+expect_refuses_to_start 'a data directory that cannot be written to stops the app' \
+    --env APP_SECRET_SEED="$seed" --env DB_DATABASE=/readonly/database.sqlite --tmpfs /readonly:mode=0555
+expect_log_contains 'the log says which directory' '/readonly cannot be written to'
 
 echo 'All checks passed.'

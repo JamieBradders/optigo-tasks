@@ -30,7 +30,8 @@ RUN node_modules/.bin/vp build
 
 FROM base AS production
 ARG APP_VERSION=dev
-# TRUSTED_PROXY is the base image's setting, which otherwise trusts Cloudflare's IP header.
+# TRUSTED_PROXY is the base image's setting, which otherwise trusts Cloudflare's IP header. The base image's migrations are turned off
+# because docker/entrypoint.d runs them, after a backup.
 ENV APP_NAME="OptiGo Tasks" \
     APP_ENV=production \
     APP_DEBUG=false \
@@ -38,6 +39,8 @@ ENV APP_NAME="OptiGo Tasks" \
     LOG_CHANNEL=stderr \
     PHP_OPCACHE_ENABLE=1 \
     TRUSTED_PROXY=off \
+    AUTORUN_LARAVEL_MIGRATION=false \
     HEALTHCHECK_PATH=/up
 COPY --from=vendor --chown=www-data:www-data /var/www/html ./
 COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build
+COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/

@@ -1,0 +1,43 @@
+ARG PHP_VERSION=8.4
+ARG NODE_VERSION=22
+
+FROM serversideup/php:${PHP_VERSION}-fpm-nginx-trixie AS base
+USER root
+# Umbrel's app data belongs to 1000:1000.
+RUN docker-php-serversideup-set-id www-data 1000:1000 \
+    && docker-php-serversideup-set-file-permissions --owner 1000:1000 \
+    && install -d -o 1000 -g 1000 /data
+USER www-data
+WORKDIR /var/www/html
+
+FROM base AS vendor
+COPY --chown=www-data:www-data composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+COPY --chown=www-data:www-data . .
+RUN composer dump-autoload --no-dev --optimize
+
+FROM node:${NODE_VERSION}-trixie-slim AS node_modules
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+
+# Wayfinder runs `php artisan` while the frontend is built, so this stage needs both PHP and Node.
+FROM vendor AS assets
+COPY --from=node_modules /usr/local/bin/node /usr/local/bin/node
+COPY --from=node_modules --chown=www-data:www-data /app/node_modules ./node_modules
+ENV VITE_APP_NAME="OptiGo Tasks"
+RUN node_modules/.bin/vp build
+
+FROM base AS production
+ARG APP_VERSION=dev
+# TRUSTED_PROXY is the base image's setting, which otherwise trusts Cloudflare's IP header.
+ENV APP_NAME="OptiGo Tasks" \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    APP_VERSION=${APP_VERSION} \
+    LOG_CHANNEL=stderr \
+    PHP_OPCACHE_ENABLE=1 \
+    TRUSTED_PROXY=off \
+    HEALTHCHECK_PATH=/up
+COPY --from=vendor --chown=www-data:www-data /var/www/html ./
+COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build

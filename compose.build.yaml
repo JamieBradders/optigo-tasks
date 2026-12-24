@@ -1,0 +1,9 @@
+# Builds the image from this repository instead of downloading it. It keeps its settings in .env.docker, so that the development
+# settings in .env are neither used nor changed:
+#
+#   echo "APP_KEY=base64:$(openssl rand -base64 32)" > .env.docker
+#   docker compose --env-file .env.docker -f compose.yaml -f compose.build.yaml up --build
+services:
+    web:
+        image: optigo-tasks:local
+        build: .

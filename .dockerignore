@@ -1,0 +1,64 @@
+# Version control, secrets and local tools
+.git
+.github
+.gitattributes
+.gitignore
+!**/.gitignore
+.env*
+auth.json
+.DS_Store
+**/.DS_Store
+.agents
+.claude
+.codex
+.cursor
+.fleet
+.idea
+.junie
+.mcp.json
+.vscode
+.zed
+AGENTS.md
+CLAUDE.md
+boost.json
+
+# Only needed for development
+docs
+tests
+phpstan.neon
+phpunit.xml
+pint.json
+.phpunit.cache
+.phpunit.result.cache
+
+# Docker
+Dockerfile
+.dockerignore
+compose*.yaml
+
+# Installed or built inside the image
+node_modules
+vendor
+bootstrap/cache/*.php
+bootstrap/ssr
+public/build
+public/fonts-manifest.dev.json
+public/hot
+public/storage
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
+
+# Local data
+database/*.sqlite*
+storage/*.key
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/testing/*
+storage/framework/views/*
+storage/inertia-devtools
+storage/logs/*
+storage/pail
+!storage/**/.gitignore

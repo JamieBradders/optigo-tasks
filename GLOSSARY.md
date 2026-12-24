@@ -1,6 +1,6 @@
-# Optigo
+# OptiGo Tasks
 
-Optigo is a lightweight, self-hosted project manager for an individual or a small team: Projects hold Tasks that move across a board.
+OptiGo Tasks is a lightweight, self-hosted project manager for an individual or a small team: Projects hold Tasks that move across a board.
 
 ## Language
 

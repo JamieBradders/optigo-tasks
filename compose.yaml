@@ -1,0 +1,35 @@
+# Runs OptiGo Tasks at http://localhost:8080.
+#
+# Put this file in a folder of its own. Before the first start, make an encryption key there and save it in a file named .env:
+#
+#   echo "APP_KEY=base64:$(openssl rand -base64 32)" >> .env
+#
+# Keep a copy of the key. Without it, two-factor authentication and passkeys stop working for the people who use them.
+#
+# Working on OptiGo Tasks itself? Do not add the key to the repository's .env, which holds your development settings. Follow
+# compose.build.yaml instead.
+name: optigo-tasks
+
+services:
+    web:
+        image: ghcr.io/jamiebradders/optigo-tasks:${APP_VERSION:-0.1.0}
+        restart: unless-stopped
+        ports:
+            - '${APP_PORT:-8080}:8080'
+        environment:
+            APP_KEY: ${APP_KEY:?Make a key first, as explained at the top of compose.yaml}
+            # The address people open the app at. Passkeys only work at this address.
+            APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
+            DB_CONNECTION: sqlite
+            DB_DATABASE: /data/database.sqlite
+            QUEUE_CONNECTION: sync
+            # Runs the database migrations on every start.
+            AUTORUN_ENABLED: 'true'
+        volumes:
+            - app-data:/data
+            # Uploaded images. Do not mount all of storage/, which hides directories Laravel needs.
+            - app-files:/var/www/html/storage/app
+
+volumes:
+    app-data:
+    app-files:

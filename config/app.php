@@ -93,11 +93,16 @@ return [
     | to a random, 32 character string to ensure that all encrypted values
     | are secure. You should do this prior to deploying the application.
     |
+    | Without a key, one is derived from APP_SECRET_SEED, as on Umbrel.
+    | Changing how it is derived would lock people out: see ADR 0003.
+    |
     */
 
     'cipher' => 'AES-256-CBC',
 
-    'key' => env('APP_KEY'),
+    'key' => env('APP_KEY') ?: (env('APP_SECRET_SEED')
+        ? 'base64:'.base64_encode(hash('sha256', (string) env('APP_SECRET_SEED'), binary: true))
+        : null),
 
     'previous_keys' => [
         ...array_filter(

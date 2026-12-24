@@ -24,8 +24,8 @@ export type TaskDescriptionEditorHandle = {
     handleEscapeKeyDown: (event: globalThis.KeyboardEvent) => void;
 };
 
-/** The size of the description's text, which is the same when reading and editing. */
-const TEXT_SIZE = 'text-[15px]/[1.65]';
+/** The size of the description's text, which is the same when reading and editing. An iPhone zooms in on a field with text under 16px. */
+const TEXT_SIZE = 'text-base/[1.65] md:text-[15px]/[1.65]';
 
 /**
  * The space around the description while it is read. It hangs into the dialog's margin, so the text lines up with the heading, and its top
@@ -45,7 +45,7 @@ export function TaskDescriptionSection({
 }) {
     return (
         <section aria-labelledby={headingId} className="mt-5 border-t pt-4">
-            <div className="flex min-h-8 items-center justify-between">
+            <div className="flex min-h-11 items-center justify-between md:min-h-8">
                 <h3 id={headingId} className="text-sm font-semibold">
                     Description
                 </h3>
@@ -77,8 +77,9 @@ export function TaskDescriptionBox({
                     editor={editor}
                     className={cn(
                         TEXT_SIZE,
-                        '[&_.block-editor-content]:-ml-6.75 [&_.block-editor-content]:w-auto sm:[&_.block-editor-content]:-ml-10.25 sm:[&_.drag-handle]:-translate-x-4',
-                        '[&_.ProseMirror]:min-h-24! [&_.ProseMirror]:py-2! [&_.ProseMirror]:pr-3.25! [&_.ProseMirror]:pl-10! sm:[&_.ProseMirror]:pl-13.5!',
+                        '[&_.block-editor-content]:-ml-6 [&_.block-editor-content]:w-auto md:[&_.block-editor-content]:-ml-10.25 md:[&_.drag-handle]:-translate-x-4',
+                        '[&_.block-editor-bottom-bar]:rounded-b-[7px]',
+                        '[&_.ProseMirror]:min-h-24! [&_.ProseMirror]:py-2! [&_.ProseMirror]:pr-3.25! [&_.ProseMirror]:pl-9.25! md:[&_.ProseMirror]:pl-13.5!',
                     )}
                 />
 

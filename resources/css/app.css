@@ -367,6 +367,17 @@
         }
     }
 
+    /* Appears at once, but only after a dialog has had time to slide in. */
+    --animate-dialog-backing: dialog-backing 0s 0.3s both;
+    @keyframes dialog-backing {
+        from {
+            visibility: hidden;
+        }
+        to {
+            visibility: visible;
+        }
+    }
+
     --animate-ext-pop-in: ext-pop-in 0.1s ease-out both;
     @keyframes ext-pop-in {
         from {

@@ -138,6 +138,20 @@ const TOUCH_SENSOR_OPTIONS = {
 const KEYBOARD_SENSOR_OPTIONS = {
     coordinateGetter: sortableKeyboardCoordinates,
 };
+/**
+ * Ignore the click a browser sends when a drag ends. dnd-kit keeps that click from the page's own handlers for just as long, but not from the
+ * browser, which would follow a link in the item with a full page load.
+ */
+function ignoreClickAfterDrag(): void {
+    const preventDefault = (event: MouseEvent): void => event.preventDefault();
+
+    window.addEventListener('click', preventDefault, true);
+    setTimeout(
+        () => window.removeEventListener('click', preventDefault, true),
+        50,
+    );
+}
+
 const MEASURING_CONFIG = {
     droppable: { strategy: MeasuringStrategy.Always },
 };
@@ -508,6 +522,7 @@ function Kanban<T>({
             const { active, over } = event;
             lastOverIdRef.current = null;
             setActiveId(null);
+            ignoreClickAfterDrag();
             onDragEnd?.(event);
 
             if (!over) {

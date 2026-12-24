@@ -29,10 +29,11 @@ import type {
     ProjectMember,
     ProjectSummary,
     StatusOption,
+    StatusValue,
 } from '@/types';
 
-/** The Status a new Task starts in unless another is chosen. */
-const DEFAULT_STATUS = 'todo';
+/** The Status a new Task starts in unless the board asks for another. */
+const DEFAULT_STATUS: StatusValue = 'todo';
 
 /** The key that opens the Create Task dialog from the board. */
 export const CREATE_TASK_SHORTCUT_KEY = 'c';
@@ -79,6 +80,7 @@ export function CreateTaskDialog({
     members,
     categories,
     statuses,
+    initialStatus = DEFAULT_STATUS,
     open,
     onOpenChange,
 }: {
@@ -86,6 +88,7 @@ export function CreateTaskDialog({
     members: ProjectMember[];
     categories: Category[];
     statuses: StatusOption[];
+    initialStatus?: StatusValue;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
@@ -104,6 +107,7 @@ export function CreateTaskDialog({
                     members={members}
                     categories={categories}
                     statuses={statuses}
+                    initialStatus={initialStatus}
                     onCreated={() => onOpenChange(false)}
                     onClosed={() => {
                         if (!open) {
@@ -121,6 +125,7 @@ function CreateTaskDialogContent({
     members,
     categories,
     statuses,
+    initialStatus,
     onCreated,
     onClosed,
 }: {
@@ -128,6 +133,7 @@ function CreateTaskDialogContent({
     members: ProjectMember[];
     categories: Category[];
     statuses: StatusOption[];
+    initialStatus: StatusValue;
     onCreated: () => void;
     onClosed: () => void;
 }) {
@@ -138,7 +144,7 @@ function CreateTaskDialogContent({
         categories: Category[];
     }>({
         title: '',
-        status: DEFAULT_STATUS,
+        status: initialStatus,
         assignees: [],
         categories: [],
     });
@@ -222,11 +228,12 @@ function CreateTaskDialogContent({
             onCloseAutoFocus={onClosed}
             onOpenAutoFocus={(event) => {
                 event.preventDefault();
-                titleInput.current?.focus();
+                // The dialog is still sliding in on a phone, and Safari would scroll the page to where the title is just now.
+                titleInput.current?.focus({ preventScroll: true });
             }}
             footer={
                 <>
-                    <p className="hidden items-center gap-1.5 text-muted-foreground sm:flex">
+                    <p className="hidden items-center gap-1.5 text-muted-foreground md:flex">
                         Tip: press
                         <KbdGroup>
                             <Kbd>{modifierKeyLabel()}</Kbd>

@@ -61,7 +61,7 @@ test('the description keeps its text sizes, colours and top when editing starts'
     $page->assertScript(element(DESCRIPTION.' img').'.complete && document.fonts.status === "loaded"');
     $page->wait(0.5);
     $reading = $page->script(descriptionBlocks(DESCRIPTION.' .rte-static-renderer'));
-    $top = $page->script('Math.round('.measure(DESCRIPTION.' .rte-static-renderer h1', 'top').')');
+    $top = $page->script('Math.round('.measure(DESCRIPTION.' .rte-static-renderer h1', 'top').' - '.measure(DIALOG, 'top').')');
 
     $page->script(clickInDescription('Edit'));
     $page->assertScript(element(DESCRIPTION_EDITOR).' !== null');
@@ -69,7 +69,7 @@ test('the description keeps its text sizes, colours and top when editing starts'
 
     expect(json_decode($reading))->toHaveCount(24)
         ->and(json_decode($page->script(descriptionBlocks(DESCRIPTION_EDITOR))))->toBe(json_decode($reading));
-    $page->assertScript('Math.round('.measure(DESCRIPTION_EDITOR.' h1', 'top').')', $top);
+    $page->assertScript('Math.round('.measure(DESCRIPTION_EDITOR.' h1', 'top').' - '.measure(DIALOG, 'top').')', $top);
 })->with(['a wide window' => 1440, 'a narrow window' => 500]);
 
 test('the description is edited in a box with a blue border, with Cancel then Save inside at the bottom right', function () {

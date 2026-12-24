@@ -4,6 +4,7 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
+import { CHOSEN_STATUS_PILL_ID } from '@/components/status-switcher';
 import { TaskAssignees } from '@/components/task-assignees';
 import { TaskCategories } from '@/components/task-categories';
 import {
@@ -118,9 +119,18 @@ export function TaskDialog({
 
                         // Unmount once the dialog has animated closed, so reopening the Task starts afresh.
                         if (!isOpen) {
-                            document
-                                .getElementById(taskCardLinkId(shownTask.id))
-                                ?.focus();
+                            const card = document.getElementById(
+                                taskCardLinkId(shownTask.id),
+                            );
+                            card?.focus();
+
+                            // On a phone the card may be missing, or in a column that is not on screen, which cannot take focus.
+                            if (document.activeElement !== card) {
+                                document
+                                    .getElementById(CHOSEN_STATUS_PILL_ID)
+                                    ?.focus();
+                            }
+
                             setShownTask(undefined);
                             setShownComments(undefined);
                             setIsDeleting(false);
@@ -260,6 +270,7 @@ function TaskDialogContent({
         <TaskDialogLayout
             project={project}
             name={task.identifier}
+            hidesFooterWhileTyping
             onEscapeKeyDown={handleEscapeKeyDown}
             onCloseAutoFocus={onClosed}
             onOpenAutoFocus={(event) => {
@@ -276,7 +287,7 @@ function TaskDialogContent({
                     />
                 ) : (
                     <>
-                        <p className="text-muted-foreground">
+                        <p className="text-muted-foreground max-md:flex-1">
                             Created by {task.creator?.name ?? 'Deleted user'},{' '}
                             {task.created_at_diff}
                         </p>

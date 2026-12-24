@@ -295,7 +295,7 @@ function NewComment({
             {/* Level with the first line, wherever the box grows to. */}
             <UserAvatar
                 name={auth.user.name}
-                className={cn(AVATAR_SIZE, 'mt-2')}
+                className={cn(AVATAR_SIZE, 'mt-3.5 md:mt-2')}
             />
 
             <CommentEditor
@@ -548,7 +548,7 @@ function CommentEditor({
                 <EditorContent
                     editor={editor}
                     data-preset="block"
-                    className="block-editor-content editorcn-content min-w-0 flex-1 text-sm/normal [&_.ProseMirror]:min-h-0! [&_.ProseMirror]:px-3! [&_.ProseMirror]:py-[9.5px]!"
+                    className="block-editor-content editorcn-content min-w-0 flex-1 text-base/normal md:text-sm/normal [&_.ProseMirror]:min-h-0! [&_.ProseMirror]:px-3! [&_.ProseMirror]:py-3.75! md:[&_.ProseMirror]:py-[9.5px]!"
                 />
 
                 {children({ canSubmit: !isEmpty && !isUploading })}

@@ -43,6 +43,13 @@ export const BottomBar = ({ editor }: BottomBarProps) => {
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        // While a dialog slides in, or moves along with the keyboard, the bar is not yet where it will end up. It is measured once that ends.
+        if (
+          document.documentElement.hasAttribute("data-keyboard-moving") ||
+          bar.closest('[role="dialog"]')?.getAnimations().length
+        ) {
+          return;
+        }
         const bottom = scroller
           ? scroller.getBoundingClientRect().top +
             scroller.clientTop +
@@ -59,11 +66,13 @@ export const BottomBar = ({ editor }: BottomBarProps) => {
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
     window.addEventListener("scroll", update, { capture: true, passive: true });
+    window.addEventListener("animationend", update);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
       window.removeEventListener("scroll", update, { capture: true });
+      window.removeEventListener("animationend", update);
     };
   }, []);
 
@@ -81,7 +90,7 @@ export const BottomBar = ({ editor }: BottomBarProps) => {
       data-editor-dock
       className="block-editor-bottom-bar sticky bottom-(--block-editor-keyboard-inset,0px) z-20 hidden border-t border-border bg-background [timeline-scope:--block-editor-bottom-bar] before:w-6 before:bg-[linear-gradient(to_right,var(--background),transparent)] before:opacity-0 after:w-6 after:bg-[linear-gradient(to_left,var(--background),transparent)] supports-[animation-timeline:scroll()]:before:animate-block-editor-fade-in supports-[animation-timeline:scroll()]:before:[animation-range:0_2rem] supports-[animation-timeline:scroll()]:before:[animation-timeline:--block-editor-bottom-bar] supports-[animation-timeline:scroll()]:after:opacity-0 supports-[animation-timeline:scroll()]:after:animate-block-editor-fade-out supports-[animation-timeline:scroll()]:after:[animation-range:calc(100%-2rem)_100%] supports-[animation-timeline:scroll()]:after:[animation-timeline:--block-editor-bottom-bar] [&_.block-editor-bubble-dropdown]:m-0 [&_.block-editor-bubble-dropdown]:mb-1 [&_.block-editor-bubble-dropdown]:max-h-[50vh] before:pointer-events-none before:absolute before:top-0 before:bottom-0 before:left-0 before:z-1 before:content-[''] after:pointer-events-none after:absolute after:top-0 after:right-0 after:bottom-0 after:z-1 after:content-[''] [@media(hover:none)_and_(pointer:coarse)]:block [&_.block-editor-bubble-dropdown]:top-auto [&_.block-editor-bubble-dropdown]:bottom-full [&_.block-editor-bubble-dropdown]:left-2 [&_.block-editor-bubble-dropdown]:origin-bottom-left [&_.block-editor-bubble-dropdown]:overflow-y-auto"
     >
-      <div className="block-editor-bottom-bar-scroll flex h-12 gap-1 [scroll-timeline:--block-editor-bottom-bar_x] [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden [&>div]:static!">
+      <div className="block-editor-bottom-bar-scroll flex h-12 gap-1 [scroll-timeline:--block-editor-bottom-bar_x] [scrollbar-width:none] items-center overflow-x-auto [&::-webkit-scrollbar]:hidden [&>div]:static! [&_.block-editor-bubble-btn]:h-11 [&_.block-editor-bubble-btn]:min-w-11 [&_.block-editor-bubble-btn]:justify-center">
         {items && (
           <>
             {items}

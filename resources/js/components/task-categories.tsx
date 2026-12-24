@@ -150,7 +150,7 @@ export function CategoryPicker({
                     placeholder={searchLabel}
                     aria-label={searchLabel}
                     autoComplete="off"
-                    className="mb-1 h-8"
+                    className="mb-1 h-11 md:h-8"
                 />
 
                 {matchingCategories.map((category) => (

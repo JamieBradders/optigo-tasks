@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\Status;
-use App\Models\Project;
 use App\Models\Task;
 
 const NEW_TASK_FIELD = '[data-slot="kanban-column"] form input';
@@ -17,22 +16,6 @@ function newTaskRow(Status $status, string $name): string
 function panelSelector(Status $status): string
 {
     return columnSelector($status).' > div';
-}
-
-/** Add Tasks to a column of the board that boardUrl() made, in the order given from the top. */
-function addTasks(Status $status, string ...$titles): void
-{
-    $project = Project::query()->where('key', 'LONG')->sole();
-
-    foreach ($titles as $position => $title) {
-        Task::factory()->for($project)->create(['title' => $title, 'status' => $status, 'position' => $position]);
-    }
-}
-
-/** A script that lists the titles in a Status's column, from the top. */
-function titlesIn(Status $status): string
-{
-    return "Array.from(document.querySelectorAll('".columnSelector($status)." [data-slot=\"card\"] a')).map((title) => title.innerText).join()";
 }
 
 /** A script that drags the first card in a column by mouse, and drops it a distance above the bottom of another column. */

@@ -9,10 +9,13 @@ use App\Models\User;
 const STATUS_OPTIONS = 'Array.from(document.querySelectorAll("[role=option]"))';
 const ACTIVE_TEXT = 'document.activeElement.innerText';
 
-/** A script that clicks the dialog footer's button with this name, a number of times in a row. */
+/**
+ * A script that clicks the dialog footer's button with this name, a number of times in a row. It waits after each click, because React
+ * only re-renders between events: clicks in one go, unlike a user's, would all see the button as it was before the first.
+ */
 function clickInFooter(string $name, int $times = 1): string
 {
-    return "() => { const button = Array.from(document.querySelectorAll('".DIALOG_FOOTER." button')).find((button) => button.innerText.trim() === '{$name}'); for (let i = 0; i < {$times}; i++) button.click(); }";
+    return "async () => { const button = Array.from(document.querySelectorAll('".DIALOG_FOOTER." button')).find((button) => button.innerText.trim() === '{$name}'); for (let i = 0; i < {$times}; i++) { button.click(); await new Promise((resolve) => setTimeout(resolve)); } }";
 }
 
 /** A script that lists the names of the dialog footer's buttons. */
@@ -128,8 +131,9 @@ test('the dialog stays open while the task is being deleted, so closing it does 
 
     $page->script(clickInFooter('Delete task'));
     $page->assertScript(ACTIVE_TEXT, 'Keep it');
-    $page->script("() => { const close = document.querySelector('[role=\"dialog\"] > button:last-child'); (".clickInFooter('Delete task').')(); close.click(); }');
+    $stateAfterClosing = $page->script("async () => { const dialog = document.querySelector('[role=\"dialog\"]'); await (".clickInFooter('Delete task').")(); dialog.querySelector(':scope > button:last-child').click(); await new Promise((resolve) => setTimeout(resolve)); return dialog.dataset.state; }");
 
+    expect($stateAfterClosing)->toBe('open');
     $page->assertSee('Task deleted.');
     $page->assertScript(element(DIALOG).' === null');
     $page->assertScript(element('[data-slot="card"]').' === null');
@@ -163,9 +167,9 @@ test('the dialog is 720px wide, 72px from the top, on a warm grey background', f
 });
 
 test('the dialog keeps a margin on both sides when the window is about as wide as it is', function () {
-    $page = visit(dialogUrl(dialogTask()))->resize(700, 900);
+    $page = visit(dialogUrl(dialogTask()))->resize(768, 900);
 
-    $page->assertScript(measure(DIALOG, 'left').' >= 16 && '.measure(DIALOG, 'right').' <= 684');
+    $page->assertScript(measure(DIALOG, 'left').' >= 16 && '.measure(DIALOG, 'right').' <= 752');
 });
 
 test('the other dialogs take the new background, radius and shadow', function () {

@@ -1,4 +1,11 @@
-import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
+import {
+    Head,
+    Link,
+    router,
+    setLayoutProps,
+    useForm,
+    useRemember,
+} from '@inertiajs/react';
 import { Plus, Tag } from 'lucide-react';
 import type {
     FocusEvent,
@@ -31,6 +38,7 @@ import {
 } from '@/components/create-task-dialog';
 import { CATEGORIES_SECTION_ID } from '@/components/project-categories';
 import { StatusPill } from '@/components/status-pill';
+import { StatusSwitcher } from '@/components/status-switcher';
 import { AssigneeAvatars } from '@/components/task-assignees';
 import { TaskDialog, taskCardLinkId } from '@/components/task-dialog';
 import { Button } from '@/components/ui/button';
@@ -39,6 +47,8 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useIsHydrated } from '@/hooks/use-is-hydrated';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { placeTask } from '@/lib/board';
 import { STATUS_CLASSES } from '@/lib/status';
 import { cn } from '@/lib/utils';
@@ -49,6 +59,7 @@ import type {
     ProjectMember,
     ProjectSummary,
     StatusOption,
+    StatusValue,
     TaskComment,
     TaskDetail,
     TasksByStatus,
@@ -102,7 +113,19 @@ export default function ShowProject({
         ],
     });
 
-    const [addingToStatus, setAddingToStatus] = useState<string | null>(null);
+    const [addingToStatus, setAddingToStatus] = useState<StatusValue | null>(
+        null,
+    );
+
+    // A phone shows one Status at a time. The choice is remembered with the browser's history, because going back from a Task rebuilds
+    // the page.
+    const isMobile = useIsMobile();
+    const isHydrated = useIsHydrated();
+    const [rememberedStatus, setShownStatus] = useRemember<StatusValue>(
+        FIRST_SHOWN_STATUS,
+        'shown-status',
+    );
+    const shownStatus = isHydrated ? rememberedStatus : FIRST_SHOWN_STATUS;
 
     useEffect(() => {
         const openCreateTaskOnShortcut = (
@@ -196,17 +219,30 @@ export default function ShowProject({
                 getItemValue={(task) => String(task.id)}
                 className="flex flex-1 flex-col"
             >
-                <KanbanBoard className="flex h-full flex-1 gap-3 overflow-x-auto px-5 pb-8 sm:px-8">
+                <StatusSwitcher
+                    statuses={statuses}
+                    value={shownStatus}
+                    onChange={setShownStatus}
+                    className="mb-1.5 md:hidden"
+                />
+
+                <KanbanBoard className="flex h-full flex-1 gap-3 px-3 pb-3 md:overflow-x-auto md:px-8 md:pb-8">
                     {statuses.map((status) => (
                         <StatusColumn
                             key={status.value}
                             project={project}
                             status={status}
                             tasks={board[status.value]}
-                            isAdding={addingToStatus === status.value}
-                            onStartAdding={() =>
-                                setAddingToStatus(status.value)
+                            isShown={status.value === shownStatus}
+                            isDisabled={
+                                isMobile && status.value !== shownStatus
                             }
+                            isAdding={addingToStatus === status.value}
+                            onStartAdding={() => {
+                                setAddingToStatus(status.value);
+                                // Keeps the field on screen if the window then narrows to the phone layout.
+                                setShownStatus(status.value);
+                            }}
                             onStopAdding={() =>
                                 // Another column's field may have opened by the time this one closes.
                                 setAddingToStatus((current) =>
@@ -237,6 +273,21 @@ export default function ShowProject({
                 </KanbanOverlay>
             </Kanban>
 
+            {/* Sticky rather than fixed, so it takes its own space below the last card instead of covering it. */}
+            <div
+                data-slot="phone-actions"
+                className="sticky bottom-0 z-10 border-t bg-background px-3 pt-2.5 pb-[max(18px,env(safe-area-inset-bottom))] md:hidden"
+            >
+                <Button
+                    className="h-11 w-full rounded-lg text-[15px]"
+                    aria-keyshortcuts={CREATE_TASK_SHORTCUT_KEY.toUpperCase()}
+                    onClick={openCreateTaskDialog}
+                >
+                    <Plus />
+                    New task
+                </Button>
+            </div>
+
             <TaskDialog
                 project={project}
                 members={members}
@@ -251,12 +302,16 @@ export default function ShowProject({
                 members={members}
                 categories={categories}
                 statuses={statuses}
+                initialStatus={isMobile ? shownStatus : undefined}
                 open={isCreatingTask}
                 onOpenChange={setIsCreatingTask}
             />
         </>
     );
 }
+
+/** The Status a phone shows until another is chosen. */
+const FIRST_SHOWN_STATUS: StatusValue = 'backlog';
 
 /** The Status whose column hides Tasks completed before the Done window, unless "Show all" is on. */
 const DONE_STATUS = 'done';
@@ -308,7 +363,7 @@ function ShowAllDoneButton({
                     variant="ghost"
                     size="sm"
                     className={cn(
-                        'px-2',
+                        'px-2 max-md:h-11 max-md:px-3',
                         STATUS_CLASSES.done.text,
                         showAllDone &&
                             'bg-status-done font-medium hover:bg-status-done',
@@ -330,6 +385,8 @@ function StatusColumn({
     project,
     status,
     tasks,
+    isShown,
+    isDisabled,
     isAdding,
     onStartAdding,
     onStopAdding,
@@ -338,6 +395,10 @@ function StatusColumn({
     project: ProjectSummary;
     status: StatusOption;
     tasks: BoardTask[];
+    /** Whether this is the one column a phone shows. Wider screens show every column. */
+    isShown: boolean;
+    /** Whether the column is off screen, where dragging a card with the keyboard must not reach it. */
+    isDisabled: boolean;
     isAdding: boolean;
     onStartAdding: () => void;
     onStopAdding: () => void;
@@ -350,22 +411,37 @@ function StatusColumn({
     return (
         <KanbanColumn
             value={status.value}
+            disabled={isDisabled}
             aria-label={status.label}
-            className="max-w-80 min-w-0 shrink-0 grow basis-56"
+            className={cn(
+                'min-w-0 shrink-0 grow basis-56 md:max-w-80',
+                !isShown && 'max-md:hidden',
+            )}
         >
             <div
                 className={cn(
                     'flex flex-col gap-2 rounded-[10px] p-2',
                     statusClasses.column,
+                    // On a phone an empty column has nothing in it to put on the tint.
+                    tasks.length === 0 &&
+                        !isAdding &&
+                        !headerAction &&
+                        'max-md:hidden',
                 )}
             >
-                <header className="flex min-h-7 items-center gap-2 pl-0.5">
-                    <h2 className="flex">
+                {/* On a phone the pill above the board already names the Status, so only an action is left to show. */}
+                <header
+                    className={cn(
+                        'flex min-h-7 items-center gap-2 pl-0.5',
+                        !headerAction && 'max-md:sr-only',
+                    )}
+                >
+                    <h2 className="flex max-md:sr-only">
                         <StatusPill status={status} />
                     </h2>
                     <span
                         className={cn(
-                            'text-[13px] tabular-nums',
+                            'text-[13px] tabular-nums max-md:sr-only',
                             statusClasses.text,
                         )}
                     >
@@ -379,7 +455,7 @@ function StatusColumn({
                                 variant="ghost"
                                 size="icon"
                                 className={cn(
-                                    'size-7',
+                                    'size-7 max-md:hidden',
                                     statusClasses.text,
                                     // Keeps its space while the field is open, so "Show all" stays put.
                                     isAdding && 'invisible',
@@ -410,6 +486,7 @@ function StatusColumn({
                         <KanbanItem
                             key={task.id}
                             value={String(task.id)}
+                            disabled={isDisabled}
                             aria-label={taskCardLabel(task)}
                             className="rounded-[7px]"
                             asChild
@@ -431,7 +508,7 @@ function StatusColumn({
                     <Button
                         variant="ghost"
                         className={cn(
-                            'justify-start gap-1.5 has-[>svg]:px-2',
+                            'justify-start gap-1.5 has-[>svg]:px-2 max-md:hidden',
                             statusClasses.text,
                         )}
                         aria-label={`New task in ${status.label}`}
@@ -479,12 +556,14 @@ function keepKeyFromStartingDrag(
  * opens it, while dragging the card still moves it.
  */
 function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
-    const titleClasses = 'text-sm leading-[1.45] font-medium break-words';
+    const titleClasses =
+        'text-[15px] leading-[1.4] font-medium break-words md:text-sm md:leading-[1.45]';
 
     return (
         <div
             data-slot="card"
-            className="relative flex flex-col gap-0.75 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card hover:bg-card-hovered hover:shadow-card-hovered"
+            // Holding a card on a touch screen picks it up, so it must not also select its text or preview its link.
+            className="relative flex flex-col gap-0.75 rounded-[7px] bg-card px-3.5 py-3 text-card-foreground shadow-card [-webkit-touch-callout:none] hover:bg-card-hovered hover:shadow-card-hovered max-md:select-none md:px-3 md:py-2.5"
         >
             <span className="text-xs leading-4.5 text-muted-foreground">
                 {task.identifier}
@@ -621,7 +700,7 @@ function QuickAddTask({
             onKeyDown={closeOnEscape}
             onBlur={closeWhenLeftEmpty}
             onMouseDown={keepFocusInField}
-            className="grid gap-2.5 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card"
+            className="grid gap-2.5 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card max-md:[&_[data-slot=button]]:h-11"
         >
             <input
                 ref={titleRef}

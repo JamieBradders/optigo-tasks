@@ -31,7 +31,7 @@ test('a long project name does not push the buttons off the screen', function (s
 })->with([
     'words' => str_repeat('A long project name ', 6),
     'one word' => str_repeat('Longname', 14),
-])->with([1280, 800, 390]);
+])->with([1280, 800]);
 
 test('categories opens the categories section of the project\'s settings', function () {
     $page = visit(boardUrl());

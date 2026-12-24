@@ -57,6 +57,12 @@ const DIALOG_FOOTER = DIALOG.' [data-slot="dialog-footer"]';
 /** A selector for the header's button that opens the new Task dialog. */
 const NEW_TASK = 'header button[aria-keyshortcuts="C"]';
 
+/** The button fixed to the bottom of a phone's screen that opens the new Task dialog. */
+const PHONE_NEW_TASK = 'main > [data-slot="phone-actions"] button';
+
+/** A selector for the row of pills that chooses which Status a phone shows. */
+const PILLS = '[role="group"][aria-label="Status"]';
+
 /** Sign in as the Owner of two Projects, and return the URL of the first one's board. */
 function boardUrl(string $projectName = 'Optigo'): string
 {
@@ -113,4 +119,32 @@ function dialogUrl(Task $task): string
 function pressKey(string $key): string
 {
     return "() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '{$key}', bubbles: true, cancelable: true })); }";
+}
+
+/** Add Tasks to a column of the board that boardUrl() made, in the order given from the top. */
+function addTasks(Status $status, string ...$titles): void
+{
+    $project = Project::query()->where('key', 'LONG')->sole();
+
+    foreach ($titles as $position => $title) {
+        Task::factory()->for($project)->create(['title' => $title, 'status' => $status, 'position' => $position]);
+    }
+}
+
+/** A script that lists the titles in a Status's column, from the top. */
+function titlesIn(Status $status): string
+{
+    return "Array.from(document.querySelectorAll('".columnSelector($status)." [data-slot=\"card\"] a')).map((title) => title.innerText).join()";
+}
+
+/** Open a page on a phone with a touch screen, 390px wide unless told otherwise. */
+function visitOnPhone(string $url, int $width = 390): mixed
+{
+    return visit($url)->on()->mobile()->resize($width, 844);
+}
+
+/** A selector for the pill that shows a Status's cards. */
+function pillSelector(Status $status): string
+{
+    return PILLS." button[data-value=\"{$status->value}\"]";
 }

@@ -24,6 +24,12 @@ import '@/components/block-editor/style.css';
 import '@/components/extensions/mention/style.css';
 import '@/components/rich-text.css';
 
+/** The screens on which the editor has a formatting toolbar that sticks to the bottom, as in the block editor's styles. */
+const TOUCH_SCREEN = '(hover: none) and (pointer: coarse)';
+
+/** How far from each edge the line being typed is kept, in pixels, so that it is never behind the 49px toolbar. */
+const CLEAR_OF_TOOLBAR = { top: 5, right: 5, bottom: 64, left: 5 };
+
 /**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
  * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Typing `@` offers the given Members to
@@ -59,6 +65,12 @@ export function useRichTextEditor({
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
+        editorProps: window.matchMedia(TOUCH_SCREEN).matches
+            ? {
+                  scrollThreshold: CLEAR_OF_TOOLBAR,
+                  scrollMargin: CLEAR_OF_TOOLBAR,
+              }
+            : {},
     });
 }
 

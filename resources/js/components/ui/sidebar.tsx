@@ -1,7 +1,7 @@
 import { Slot } from "@radix-ui/react-slot"
 import type { VariantProps} from "class-variance-authority";
 import { cva } from "class-variance-authority"
-import { PanelLeftIcon } from "lucide-react"
+import { MenuIcon, PanelLeftIcon } from "lucide-react"
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
@@ -195,8 +195,23 @@ function Sidebar({
             } as React.CSSProperties
           }
           side={side}
+          // Safari on an iPhone fills the space behind the clock with the color of the first fixed element it finds at the top of the
+          // screen, and keeps it. A fixed overlay would be found before the sidebar slides in, and leave the sidebar looking cut off. This
+          // covers the page instead, which cannot scroll while the sidebar is open.
+          overlayClassName="absolute"
         >
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div
+            className="flex h-full w-full flex-col"
+            // The sidebar stays mounted from page to page, so following a link would leave it open. React also passes on clicks from menus
+            // opened from the sidebar, such as the user's.
+            onClick={(event) => {
+              if ((event.target as Element).closest("a")) {
+                setOpenMobile(false)
+              }
+            }}
+          >
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -267,7 +282,8 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <PanelLeftIcon className="max-md:hidden" />
+      <MenuIcon className="size-5 md:hidden" />
       <span className="sr-only">Toggle sidebar</span>
     </Button>
   )

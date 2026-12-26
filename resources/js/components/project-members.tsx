@@ -1,7 +1,6 @@
 import { router, useForm } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { useRef, useState } from 'react';
-import { toast } from 'sonner';
 import InvitationController from '@/actions/App/Http/Controllers/InvitationController';
 import ProjectMemberController from '@/actions/App/Http/Controllers/ProjectMemberController';
 import ProjectOwnerController from '@/actions/App/Http/Controllers/ProjectOwnerController';
@@ -19,7 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/user-avatar';
-import { useClipboard } from '@/hooks/use-clipboard';
+import { copyInviteLink } from '@/lib/copy-invite-link';
 import { cn } from '@/lib/utils';
 import type {
     PendingInvitation,
@@ -35,11 +34,13 @@ export default function ProjectMembers({
     members,
     invitations,
     canManageMembers,
+    emailIsOn,
 }: {
     project: ProjectSummary;
     members: ProjectMemberListing[];
     invitations: PendingInvitation[];
     canManageMembers: boolean;
+    emailIsOn: boolean;
 }) {
     return (
         <>
@@ -47,7 +48,13 @@ export default function ProjectMembers({
                 description="People here can see and work on every task in this project."
                 action={canManageMembers ? 'Invite someone' : undefined}
             >
-                {(close) => <InviteForm project={project} onClose={close} />}
+                {(close) => (
+                    <InviteForm
+                        project={project}
+                        emailIsOn={emailIsOn}
+                        onClose={close}
+                    />
+                )}
             </ListIntro>
 
             <SettingsTable
@@ -110,6 +117,7 @@ export default function ProjectMembers({
                                 <InvitationActions
                                     project={project}
                                     invitation={invitation}
+                                    emailIsOn={emailIsOn}
                                 />
                             </td>
                         )}
@@ -164,9 +172,11 @@ function InvitationExpiry({ invitation }: { invitation: PendingInvitation }) {
 
 function InviteForm({
     project,
+    emailIsOn,
     onClose,
 }: {
     project: ProjectSummary;
+    emailIsOn: boolean;
     onClose: () => void;
 }) {
     const form = useForm({ email: '' });
@@ -222,7 +232,7 @@ function InviteForm({
                 disabled={form.processing}
                 className={BUTTON_CLASSES}
             >
-                Send invite
+                {emailIsOn ? 'Send invite' : 'Create invite'}
             </Button>
         </AddPanel>
     );
@@ -309,14 +319,15 @@ function MemberActions({
 function InvitationActions({
     project,
     invitation,
+    emailIsOn,
 }: {
     project: ProjectSummary;
     invitation: PendingInvitation;
+    emailIsOn: boolean;
 }) {
     const triggerRef = useRef<HTMLButtonElement>(null);
     const [isConfirming, setIsConfirming] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
-    const [, copy] = useClipboard();
     const { url } = invitation;
 
     const visitOptions = {
@@ -340,22 +351,14 @@ function InvitationActions({
         });
     };
 
-    const copyLink = async (link: string): Promise<void> => {
-        if (await copy(link)) {
-            toast.success('Invite link copied.');
-        } else {
-            toast.error('The invite link could not be copied.');
-        }
-    };
-
     return (
         <>
             <RowActions name={invitation.email} triggerRef={triggerRef}>
                 <RowAction disabled={isProcessing} onSelect={resend}>
-                    Resend invite
+                    {emailIsOn ? 'Resend invite' : 'Renew invite'}
                 </RowAction>
                 {url && !invitation.is_expired && (
-                    <RowAction onSelect={() => void copyLink(url)}>
+                    <RowAction onSelect={() => void copyInviteLink(url)}>
                         Copy invite link
                     </RowAction>
                 )}

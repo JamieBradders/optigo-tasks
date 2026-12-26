@@ -2,14 +2,21 @@
 
 use App\Models\Project;
 use App\Models\User;
-use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests see the welcome page', function () {
+test('on a new install, visitors are sent to sign up', function () {
     $response = $this->get(route('home'));
 
-    $response->assertOk();
-    $response->assertInertia(fn (Assert $page) => $page->component('welcome'));
+    $response->assertRedirect(route('register'));
 });
+
+test('once someone has an account, visitors are sent to log in', function (bool $registrationIsOpen) {
+    config(['optigo.open_registration' => $registrationIsOpen]);
+    User::factory()->create();
+
+    $response = $this->get(route('home'));
+
+    $response->assertRedirect(route('login'));
+})->with(['by invitation only' => false, 'with open registration' => true]);
 
 test('users without projects are sent to create their first project', function () {
     $user = User::factory()->create();

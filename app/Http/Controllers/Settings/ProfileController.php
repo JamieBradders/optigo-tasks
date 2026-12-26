@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Mail\EmailDelivery;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +21,7 @@ class ProfileController extends Controller
      */
     public function edit(): Response
     {
-        return Inertia::render('settings/profile');
+        return Inertia::render('settings/profile', ['emailIsOn' => EmailDelivery::isOn()]);
     }
 
     /**

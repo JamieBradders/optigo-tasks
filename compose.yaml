@@ -23,6 +23,24 @@ services:
             # Only needed behind an HTTPS proxy: its IP address or range, or several separated by commas. The app then believes what the
             # proxy says about the visitor, so do not name anything that other people can send requests from.
             TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+            # Email is off until both MAIL_HOST and MAIL_FROM_ADDRESS are set. Until then, Owners copy Invitation links and send them
+            # themselves, and forgotten passwords can't be reset by email. To turn it on, add your provider's SMTP details to .env, with
+            # single quotes around the password. Use a key that can only send email, or an app password, if you can. For example:
+            #
+            #   Postmark                             Resend                       Others, such as Fastmail
+            #   MAIL_HOST=smtp.postmarkapp.com       MAIL_HOST=smtp.resend.com    MAIL_HOST=smtp.fastmail.com
+            #   MAIL_USERNAME='<server API token>'   MAIL_USERNAME=resend         MAIL_USERNAME=you@example.com
+            #   MAIL_PASSWORD='<server API token>'   MAIL_PASSWORD='<API key>'    MAIL_PASSWORD='<app password>'
+            #
+            # In each case, MAIL_FROM_ADDRESS is an address the provider lets you send from, such as tasks@example.com. Start the app again
+            # with "docker compose up --detach", then send yourself a test email from your account settings.
+            MAIL_HOST: ${MAIL_HOST:-}
+            # 465 is encrypted from the start. Other ports switch to encryption after connecting, and must do so if there is a password.
+            MAIL_PORT: ${MAIL_PORT:-587}
+            MAIL_USERNAME: ${MAIL_USERNAME:-}
+            MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+            MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+            MAIL_FROM_NAME: ${MAIL_FROM_NAME:-OptiGo Tasks}
             DB_CONNECTION: sqlite
             DB_DATABASE: /data/database.sqlite
             QUEUE_CONNECTION: sync

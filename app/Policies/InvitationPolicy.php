@@ -40,6 +40,6 @@ class InvitationPolicy
      */
     private function expired(): Response
     {
-        return Response::denyWithStatus(410, __('This invitation has expired. Ask the project owner to resend it.'));
+        return Response::denyWithStatus(410, __('This invitation has expired. Ask the project owner to renew it.'));
     }
 }

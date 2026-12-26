@@ -17,6 +17,7 @@ type ProjectMembersPageProps = {
     counts: ProjectSettingsCounts;
     members: ProjectMemberListing[];
     invitations: PendingInvitation[];
+    emailIsOn: boolean;
     can: { manageMembers: boolean; leave: boolean };
 };
 
@@ -25,6 +26,7 @@ export default function ProjectMembersPage({
     counts,
     members,
     invitations,
+    emailIsOn,
     can,
 }: ProjectMembersPageProps) {
     return (
@@ -38,6 +40,7 @@ export default function ProjectMembersPage({
                 members={members}
                 invitations={invitations}
                 canManageMembers={can.manageMembers}
+                emailIsOn={emailIsOn}
             />
 
             {can.leave ? (

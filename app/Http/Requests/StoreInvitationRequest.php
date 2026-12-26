@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Mail\EmailDelivery;
 use App\Models\Invitation;
 use App\Models\Project;
 use Closure;
@@ -64,7 +65,9 @@ class StoreInvitationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.unique' => __(':input has already been invited. Resend the invitation instead.'),
+            'email.unique' => EmailDelivery::isOn()
+                ? __(':input has already been invited. Resend the invitation instead.')
+                : __(':input has already been invited. Renew the invitation instead.'),
         ];
     }
 

@@ -1,7 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavProjects } from '@/components/nav-projects';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -11,20 +9,6 @@ import {
     SidebarHeader,
 } from '@/components/ui/sidebar';
 import { home } from '@/routes';
-import type { NavItem } from '@/types';
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
 
 export function AppSidebar() {
     return (
@@ -43,7 +27,7 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter className="gap-1.5 px-2.5 pt-2 pb-3">
-                <NavFooter items={footerNavItems} className="p-0" />
+                {/* @todo: once the repo is public, link to it and its README here with NavFooter */}
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

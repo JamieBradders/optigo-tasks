@@ -19,7 +19,7 @@ export COMPOSE_FILE=compose.yaml:compose.build.yaml
 export COMPOSE_ENV_FILES=/dev/null
 APP_KEY="base64:$(openssl rand -base64 32)"
 export APP_KEY
-unset APP_URL APP_VERSION
+unset APP_URL APP_VERSION MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM_ADDRESS MAIL_FROM_NAME
 
 seeded_install=optigo-tasks-test-seeded
 
@@ -46,6 +46,11 @@ trap cleanup EXIT
 open_login_through_proxy() {
     curl --silent --dump-header "$work_dir/headers" --output "$work_dir/body" \
         --header 'X-Forwarded-Proto: https' --header 'X-Forwarded-Host: umbrel.local:8462' "$base_url/login"
+}
+
+# Open the page for a forgotten password as someone who is signed out, as it says whether email is on.
+open_forgot_password() {
+    curl --silent --output "$work_dir/body" "$base_url/forgot-password"
 }
 
 in_image() {
@@ -81,7 +86,9 @@ pass 'page titles in the frontend say OptiGo Tasks'
 # A fresh install
 docker compose up --detach --wait
 expect_status 'the health check passes' 200 "$(request "$base_url/up")"
-expect_status 'the welcome page opens' 200 "$(request "$base_url/")"
+expect_status 'a new install sends visitors to sign up' 302 "$(request "$base_url/")"
+expect_body_contains 'at the right address' "$base_url/register"
+expect_status 'the sign-up page opens' 200 "$(request "$base_url/register")"
 grep -q '<title[^>]*>OptiGo Tasks</title>' "$work_dir/body" || fail 'the page is titled OptiGo Tasks'
 pass 'the page is titled OptiGo Tasks'
 
@@ -107,17 +114,27 @@ head -c 10400000 /dev/zero >>"$work_dir/image.png"
 expect_status 'an image of nearly 10 MB can be uploaded' 201 "$(upload_image "$work_dir/image.png")"
 image_path="$(uploaded_image_path)"
 
+# Email
+open_forgot_password
+expect_body_contains 'email is off at first' '"emailIsOn":false'
+
 # Restarting
 docker compose stop
 exit_code="$(docker inspect --format '{{.State.ExitCode}}' "$(docker compose ps --all --quiet web)")"
 [ "$exit_code" = 0 ] || fail "the app stops by itself, without Docker killing it, but exited with $exit_code"
 pass 'the app stops by itself, without Docker killing it'
 docker compose down
-docker compose up --detach --wait
+MAIL_HOST=smtp.example.com docker compose up --detach --wait
 expect_status 'the person is still signed in after down and up' 200 "$(request "$base_url/projects/GDN/tasks/1")"
 expect_body_contains 'the Task survives down and up' 'Plant the tulips'
 expect_status 'the image survives down and up' 200 "$(request "$base_url$image_path")"
 expect_downloaded 'the image is unchanged' "$work_dir/image.png"
+
+docker compose logs --no-color >"$work_dir/log"
+expect_log_contains 'with half of the email settings, the log says which is missing' 'Email is off, because MAIL_FROM_ADDRESS is not set'
+MAIL_HOST=smtp.example.com MAIL_FROM_ADDRESS=tasks@example.com docker compose up --detach --wait
+open_forgot_password
+expect_body_contains 'with a mail server and an address to send from, email is on' '"emailIsOn":true'
 
 # Errors
 docker compose exec --no-TTY web mv /data/database.sqlite /data/moved.sqlite

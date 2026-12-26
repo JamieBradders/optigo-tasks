@@ -1,9 +1,11 @@
 <?php
 
+use App\Mail\TestMail;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 /** A script that lists elements whose text is forced into capitals or set in a monospaced font. */
 const OLD_TEXT_STYLES = "Array.from(document.querySelectorAll('body *')).filter((node) => {
@@ -139,6 +141,31 @@ test('a profile change can be cancelled or saved, and the buttons appear only th
     expect($user->refresh()->name)->toBe('Sam Taylor');
 });
 
+test('a test email can be sent from the profile', function () {
+    Mail::fake();
+    test()->actingAs(User::factory()->create(['email' => 'grace@example.com']));
+    $page = waitForReact(visit(route('profile.edit')), '#name');
+
+    $page->press('Send test email');
+
+    $page->assertSee('Test email sent to grace@example.com.');
+    Mail::assertSent(TestMail::class);
+});
+
+test('with email off, nothing offers to send one', function () {
+    config(['mail.default' => 'log']);
+    $user = User::factory()->create();
+
+    $page = visit(route('login'));
+    $page->assertSee('Remember me')->assertDontSee('Forgot your password?');
+    $page->navigate(route('password.request'))->assertSee('Ask the person who set up OptiGo Tasks')->assertDontSee('Email password reset link');
+
+    test()->actingAs($user);
+    $page = waitForReact(visit(route('profile.edit')), '#name');
+    $page->assertSee('To invite someone:')->assertSee('To turn email on:')->assertDontSee('Send test email');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an email address that is taken is explained beside the field', function () {
     User::factory()->create(['email' => 'taken@example.com']);
     test()->actingAs(User::factory()->create());
@@ -192,7 +219,7 @@ test('deleting an account is a plain last row that asks for the password', funct
 
     $page->fill('#delete-password', 'password');
     $page->click(DIALOG.' button[type="submit"]');
-    $page->assertPathIs('/');
+    $page->assertPathIs('/register');
     expect($user->fresh())->toBeNull();
 });
 

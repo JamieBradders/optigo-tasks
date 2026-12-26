@@ -50,7 +50,7 @@ export default function ShowInvitation({
                 <div className="space-y-6 text-center text-sm">
                     <p className="text-muted-foreground">
                         This invitation has expired. Ask the project owner to
-                        resend it.
+                        renew it.
                     </p>
                     <TextLink href={home()}>Go to Optigo</TextLink>
                 </div>

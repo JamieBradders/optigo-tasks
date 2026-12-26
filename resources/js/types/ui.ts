@@ -19,6 +19,8 @@ export type AppVariant = 'header' | 'sidebar';
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
+    /** The link of an Invitation that was not emailed, for the Owner to copy. */
+    inviteLink?: string;
 };
 
 export type AuthLayoutProps = {

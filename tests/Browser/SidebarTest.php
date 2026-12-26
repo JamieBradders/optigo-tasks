@@ -112,3 +112,9 @@ test('the sidebar opens over the page on a phone', function () {
     $page->assertScript(measure('main', 'left'), 0);
     $page->assertScript(opacityOf(SETTINGS_LINK), '1');
 });
+
+test('the sidebar has no links to the starter kit the app was built from', function () {
+    $page = visit(boardUrl());
+
+    $page->assertPresent(PROJECT_LINK)->assertNotPresent(SIDEBAR.' a[href*="laravel"]');
+});

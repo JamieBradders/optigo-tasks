@@ -132,6 +132,29 @@ test('an invite can be sent again from its menu', function () {
     $page->assertSee('Invite expires in 7 days');
 });
 
+test('with email off, a new invite offers its link to copy, and can be renewed later', function () {
+    config(['mail.default' => 'log']);
+    $page = visitSettings(membersUrl());
+    $page->script("() => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } });
+    }");
+
+    $page->press('Invite someone');
+    $page->fill(INVITE_FIELD, 'sam@example.com');
+    $page->press('Create invite');
+
+    $page->assertSee("no email was sent because email isn't set up");
+    $page->press('Copy invite link');
+    $page->assertSee('Invite link copied.');
+    $page->assertScript('window.copied.endsWith("/invitations/'.Invitation::query()->sole()->token.'")');
+
+    $page->click(actionsFor('sam@example.com'));
+    $page->assertDontSeeIn(MENU, 'Resend invite');
+    $page->click(menuItem('Renew invite'));
+    $page->assertSee('The invitation for sam@example.com is renewed');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('an invite can be cancelled from its menu, after confirming', function () {
     $page = visitSettings(membersUrl(withInvitation: true));
 

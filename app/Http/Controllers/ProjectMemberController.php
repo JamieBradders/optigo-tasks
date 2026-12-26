@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Concerns\ShowsProjectSettings;
+use App\Mail\EmailDelivery;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\User;
@@ -49,6 +50,7 @@ class ProjectMemberController extends Controller
                     'url' => $canManageMembers ? $invitation->url() : null,
                 ])
                 ->all(),
+            'emailIsOn' => EmailDelivery::isOn(),
             'can' => [
                 'manageMembers' => $canManageMembers,
                 'leave' => $request->user()->can('leave', $project),

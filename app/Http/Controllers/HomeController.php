@@ -5,20 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class HomeController extends Controller
 {
     /**
-     * Show guests the welcome page, and send signed-in users to the board they should land on.
+     * Send signed-in users to the board they should land on, and guests to log in, or to sign up if nobody has an account yet.
      */
-    public function __invoke(Request $request): Response|RedirectResponse
+    public function __invoke(Request $request): RedirectResponse
     {
         if ($request->user() === null) {
-            return Inertia::render('welcome', [
-                'canRegister' => User::registrationIsOpen(),
-            ]);
+            return to_route(User::query()->exists() ? 'login' : 'register');
         }
 
         $project = $request->user()->landingProject();

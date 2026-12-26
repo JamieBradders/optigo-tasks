@@ -1,5 +1,7 @@
 <?php
 
+$mailPort = (int) env('MAIL_PORT') ?: 587;
+
 return [
 
     /*
@@ -12,9 +14,12 @@ return [
     | the message. All additional mailers can be configured within the
     | "mailers" array. Examples of each type of mailer are provided.
     |
+    | Email is off when this is "log". Without an explicit choice, it is on
+    | once there is both a mail server and an address to send from.
+    |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER') ?: (env('MAIL_HOST') && env('MAIL_FROM_ADDRESS') ? 'smtp' : 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -39,13 +44,14 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
-            'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
+            // Encrypted from the start on port 465. On other ports, the connection is upgraded with STARTTLS.
+            'scheme' => $mailPort === 465 ? 'smtps' : 'smtp',
+            'host' => env('MAIL_HOST'),
+            'port' => $mailPort,
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // In seconds. Someone is often waiting, so sending an email takes about twice this at most. See SmtpTransport.
+            'timeout' => 5,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
@@ -111,8 +117,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('MAIL_FROM_ADDRESS'),
+        'name' => env('MAIL_FROM_NAME') ?: env('APP_NAME', 'OptiGo Tasks'),
     ],
 
 ];

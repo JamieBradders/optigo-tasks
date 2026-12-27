@@ -83,25 +83,29 @@ class TaskController extends Controller
 
     /**
      * Change the Task's title, Markdown description, Status, Assignees or Categories. A Task given a new Status goes to the top of that
-     * column, and given Assignees or Categories replace the ones it had.
+     * column, and given Assignees or Categories replace the ones it had. Either every change is saved or none is.
      */
     public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
-        $task->update($request->safe()->only(['title', 'description']));
+        DB::transaction(function () use ($request, $project, $task): void {
+            $project->lockBoardAndRefresh($task);
 
-        if ($request->has('assignee_ids')) {
-            $task->assignees()->sync($request->validated('assignee_ids'));
-        }
+            $task->update($request->safe()->only(['title', 'description']));
 
-        if ($request->has('category_ids')) {
-            $task->categories()->sync($request->validated('category_ids'));
-        }
+            if ($request->has('assignee_ids')) {
+                $task->assignees()->sync($request->validated('assignee_ids'));
+            }
 
-        $status = $request->enum('status', Status::class);
+            if ($request->has('category_ids')) {
+                $task->categories()->sync($request->validated('category_ids'));
+            }
 
-        if ($status !== null && $status !== $task->status) {
-            $project->moveTask($task, $status);
-        }
+            $status = $request->enum('status', Status::class);
+
+            if ($status !== null && $status !== $task->status) {
+                $project->moveTask($task, $status);
+            }
+        });
 
         return to_route('projects.tasks.show', [$project, $task]);
     }

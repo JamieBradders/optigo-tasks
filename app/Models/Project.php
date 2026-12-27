@@ -117,12 +117,12 @@ class Project extends Model
      * of the column when there is none. Placing it against a neighbour rather than an index keeps it where it was dropped even when the
      * board hides some of the column's Tasks.
      *
-     * The destination column is renumbered from zero, so its positions stay dense. The Project's row is locked first, as in addTask(), so concurrent board changes queue up instead of interleaving.
+     * The destination column is renumbered from zero, so its positions stay dense.
      */
     public function moveTask(Task $task, Status $status, ?Task $after = null): void
     {
         DB::transaction(function () use ($task, $status, $after): void {
-            static::query()->whereKey($this->getKey())->lockForUpdate()->value('id');
+            $this->lockBoardAndRefresh($task);
 
             $column = $this->tasks()
                 ->where('status', $status)
@@ -140,6 +140,19 @@ class Project extends Model
                 $columnTask->save();
             }
         });
+    }
+
+    /**
+     * Make other changes to the Project's board wait until the current transaction ends, as addTask() does, then re-read the Task, which
+     * may have been changed by whoever held the lock before. Without that, saving the Task would skip any value that only looks unchanged.
+     *
+     * Call this inside a database transaction, before changing the Task.
+     */
+    public function lockBoardAndRefresh(Task $task): void
+    {
+        static::query()->whereKey($this->getKey())->lockForUpdate()->value('id');
+
+        $task->refresh();
     }
 
     /**

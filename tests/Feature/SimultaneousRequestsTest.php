@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Features;
 use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Process\Process;
 
@@ -112,4 +113,21 @@ test('deleting an account while someone else saves an unrelated change waits, th
     expect($otherChange->wait())->toBe(0)
         ->and($task->fresh()->title)->toBe('Write the release notes');
     $this->assertModelMissing($user);
+});
+
+test('signing up while someone else claims a new install waits, then is refused', function () {
+    $this->skipUnlessFortifyHas(Features::registration());
+
+    $otherSignUp = startSavingElsewhere("INSERT INTO users (name, email, password) VALUES ('Sam', 'sam@example.com', 'hashed')");
+    $response = $this->post(route('register.store'), [
+        'name' => 'Alex',
+        'email' => 'alex@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $response->assertForbidden()->assertSee('Registration is by invitation only.');
+    $this->assertGuest();
+    expect($otherSignUp->wait())->toBe(0)
+        ->and(User::pluck('email')->all())->toBe(['sam@example.com']);
 });

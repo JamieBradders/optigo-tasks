@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Status;
+use App\Models\Category;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -181,6 +182,30 @@ test('choosing a task\'s current status leaves it where it is', function () {
     $this->get(route('projects.show', $project))->assertInertia(fn (Assert $page) => $page
         ->where('tasks.todo', fn ($tasks) => collect($tasks)->pluck('title')->all() === ['Book the venue', 'Write the release notes'])
     );
+});
+
+test('when part of a task update fails, none of it is saved', function () {
+    $user = User::factory()->create();
+    $project = Project::factory()->hasAttached($user, [], 'members')->create();
+    $category = Category::factory()->for($project)->create();
+    $task = Task::factory()->for($project)->create(['title' => 'Write the notes', 'status' => Status::Todo]);
+    Task::updating(function (Task $task): void {
+        throw_if($task->isDirty('status'), RuntimeException::class, 'The disk is full.');
+    });
+
+    $response = $this->actingAs($user)->patch(route('projects.tasks.update', [$project, $task]), [
+        'title' => 'Write the release notes',
+        'assignee_ids' => [$user->id],
+        'category_ids' => [$category->id],
+        'status' => 'done',
+    ]);
+
+    $response->assertServerError();
+    expect($task->fresh())
+        ->title->toBe('Write the notes')
+        ->status->toBe(Status::Todo)
+        ->assignees->toBeEmpty()
+        ->categories->toBeEmpty();
 });
 
 test('a task cannot be given an unknown status', function () {

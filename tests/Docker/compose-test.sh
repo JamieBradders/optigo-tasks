@@ -198,6 +198,19 @@ expect_status 'the same seed keeps people signed in when the container is replac
 
 expect_two_factor_sign_in_works
 
+# Locked out, with no email and no authenticator
+rm -f "$cookies"
+in_app php artisan optigo:reset-password "$email" --disable-two-factor >"$work_dir/output"
+reset_link="$(grep -oE 'http[^[:space:]]+' "$work_dir/output" | head -1)"
+expect_status 'the link from the recovery command opens' 200 "$(request "$reset_link")"
+reset_token="${reset_link#*/reset-password/}"
+password="Aa1!$(openssl rand -hex 16)"
+expect_status 'a new password can be chosen' 302 "$(request "$base_url/reset-password" \
+    --data-urlencode "token=${reset_token%%\?*}" --data-urlencode "email=$email" \
+    --data-urlencode "password=$password" --data-urlencode "password_confirmation=$password")"
+request "$base_url/login" --data-urlencode "email=$email" --data-urlencode "password=$password" >/dev/null
+expect_status 'and signs the person in without a two-factor code' 200 "$(request "$base_url/projects/create")"
+
 start_seeded_install --env APP_SECRET_SEED="$seed" --env TRUSTED_PROXIES='10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16'
 open_login_through_proxy
 expect_body_contains 'behind a named proxy, pages use the address the visitor opened' '"https://umbrel.local:8462/build/assets/'

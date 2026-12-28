@@ -3,25 +3,6 @@
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\Crypt;
 
-/**
- * Get the app's settings as they would be read with only these environment variables set.
- *
- * @param  array<string, string>  $environment
- * @return array<string, mixed>
- */
-function appConfigWith(array $environment): array
-{
-    $original = $_SERVER;
-
-    try {
-        $_SERVER = [...$_SERVER, 'APP_KEY' => '', 'APP_SECRET_SEED' => '', 'APP_PREVIOUS_KEYS' => '', ...$environment];
-
-        return require config_path('app.php');
-    } finally {
-        $_SERVER = $original;
-    }
-}
-
 test('the key derived from a seed never changes', function () {
     // Every install that uses a seed depends on this exact result, so it must not be updated to match new code. See ADR 0003.
     // printf %s 'optigo-tasks-test-seed' | openssl dgst -sha256 -binary | openssl base64

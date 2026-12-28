@@ -41,7 +41,9 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // SQLite ignores lockForUpdate(). Taking the write lock at the start makes transactions wait for each other instead, for up to
+            // PDO's default of 60 seconds. With DEFERRED, one that reads before it writes fails at once with "database is locked".
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

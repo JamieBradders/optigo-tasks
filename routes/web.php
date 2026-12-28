@@ -20,7 +20,7 @@ Route::get('/', HomeController::class)->name('home');
 
 Route::get('invitations/{invitation:token}', [InvitationAcceptanceController::class, 'show'])->name('invitations.show');
 Route::post('invitations/{invitation:token}/register', [InvitationAcceptanceController::class, 'register'])
-    ->middleware('guest')
+    ->middleware(['guest', 'throttle:invitation-sign-ups'])
     ->name('invitations.register');
 
 Route::middleware(['auth'])->group(function () {
@@ -34,14 +34,19 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project:key}/settings/categories', [CategoryController::class, 'index'])->name('projects.categories.index');
     Route::patch('projects/{project:key}', [ProjectController::class, 'update'])->name('projects.update');
     Route::delete('projects/{project:key}', [ProjectController::class, 'destroy'])->name('projects.destroy');
-    Route::post('projects/{project:key}/images', [ImageController::class, 'store'])->name('projects.images.store');
+    Route::post('projects/{project:key}/images', [ImageController::class, 'store'])
+        ->middleware('throttle:image-uploads')
+        ->name('projects.images.store');
     // Image URLs are stored in Markdown, so they name the Project by its id, which never changes, rather than by its Key.
     Route::get('projects/{project:id}/images/{image}', [ImageController::class, 'show'])
         ->where('image', '[A-Za-z0-9]+\.[A-Za-z0-9]+')
         ->name('projects.images.show');
-    Route::post('projects/{project:key}/invitations', [InvitationController::class, 'store'])->name('projects.invitations.store');
+    Route::post('projects/{project:key}/invitations', [InvitationController::class, 'store'])
+        ->middleware('throttle:invitations')
+        ->name('projects.invitations.store');
     Route::post('projects/{project:key}/invitations/{invitation}/resend', [InvitationController::class, 'resend'])
         ->scopeBindings()
+        ->middleware('throttle:invitations')
         ->name('projects.invitations.resend');
     Route::delete('projects/{project:key}/invitations/{invitation}', [InvitationController::class, 'destroy'])
         ->scopeBindings()

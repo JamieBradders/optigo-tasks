@@ -96,3 +96,42 @@ test('registering through a revoked invitation is refused', function () {
     $this->assertGuest();
     expect(User::query()->where('email', 'grace@example.com')->exists())->toBeFalse();
 });
+
+test('sign-ups are limited to 10 a minute from one ip address', function () {
+    $this->freezeTime();
+    $invitation = Invitation::factory()->create(['email' => 'grace@example.com']);
+    $url = route('invitations.register', $invitation->token);
+    $details = ['name' => 'Grace Hopper', 'password' => 'password', 'password_confirmation' => 'password'];
+
+    foreach (range(1, 10) as $attempt) {
+        $this->post($url)->assertInvalid('name');
+    }
+    $response = $this->from($invitation->url())->post($url, $details);
+
+    $response->assertRedirect($invitation->url());
+    $response->assertInvalid(['email' => 'Too many attempts. Please try again in 1 minute.']);
+    $this->assertGuest();
+    $this->assertModelExists($invitation);
+
+    $this->travel(1)->minutes();
+    $this->post($url, $details)->assertValid();
+    $this->assertAuthenticated();
+});
+
+test('sign-ups from another ip address are not affected by the limit', function () {
+    $this->freezeTime();
+    $invitation = Invitation::factory()->create();
+    $url = route('invitations.register', $invitation->token);
+
+    foreach (range(1, 11) as $attempt) {
+        $this->post($url);
+    }
+    $response = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->post($url, [
+        'name' => 'Grace Hopper',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $response->assertValid();
+    $this->assertAuthenticated();
+});

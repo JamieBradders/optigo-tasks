@@ -5,6 +5,7 @@ A lightweight, self-hosted project manager for one person or a small team. Creat
 - [Install on Umbrel](#install-on-umbrel)
 - [Install with Docker Compose](#install-with-docker-compose)
 - [Set up email](#set-up-email)
+- [Help someone who is locked out](#help-someone-who-is-locked-out)
 - [Build the image yourself](#build-the-image-yourself)
 
 After installing, create your account straight away. Only the first person can sign up freely. After that, people join through an Invitation to a Project.
@@ -60,7 +61,7 @@ Download the new `compose.yaml`, or set `APP_VERSION` in `.env`, then run `docke
 
 ## Set up email
 
-Email is optional, and needs version 0.2.0 or later. The app uses it for Invitations and password reset links. Without it, a Project's Owner can copy an Invitation's link and send it themselves, but forgotten passwords can't be reset by email.
+Email is optional, and needs version 0.2.0 or later. The app uses it for Invitations and password reset links. Without it, a Project's Owner can copy an Invitation's link and send it themselves, and you can [help someone who is locked out](#help-someone-who-is-locked-out) from a terminal.
 
 Any provider that offers SMTP works:
 
@@ -97,6 +98,31 @@ Then run `docker compose up --detach`. Emails come from "OptiGo Tasks" unless yo
 In the app, open **Account settings > Profile** and press **Send test email**. If it fails, the app tells you what to check, and its log has more detail. With Docker Compose, run `docker compose logs web` to see the log.
 
 The app never sends a password over an unencrypted connection to another machine, and it refuses mail servers with a self-signed certificate.
+
+## Help someone who is locked out
+
+If someone forgets their password and the app can't email them, whoever runs the install can make them a link for choosing a new one. This needs version 0.2.1 or later, and works whether or not email is set up.
+
+1. Open a terminal:
+    - **On Umbrel**, go to **Settings > Advanced settings > Terminal**, choose **App**, then **OptiGo Tasks**.
+    - **With Docker Compose**, open one in the folder that holds `compose.yaml`.
+2. Run the command with the email address they sign in with. On Umbrel:
+
+    ```sh
+    php artisan optigo:reset-password alex@example.com
+    ```
+
+    With Docker Compose:
+
+    ```sh
+    docker compose exec web php artisan optigo:reset-password alex@example.com
+    ```
+
+3. Send them the link it prints, privately. Anyone who has it can choose the password. It works once, for 60 minutes, and only in a browser that is signed out of the app.
+
+The link starts with `APP_URL`, so check that setting if the link doesn't open.
+
+If they have also lost the device they use for two-factor authentication, add `--disable-two-factor` to the end of the command. That turns two-factor authentication off straight away, so ask them to use the link soon and then set it up again.
 
 ## Build the image yourself
 

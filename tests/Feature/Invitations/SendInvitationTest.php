@@ -111,3 +111,46 @@ test('the invitation email shows the OptiGo Tasks logo', function () {
 
     $mail->assertSeeInHtml('OptiGo.')->assertDontSeeInHtml('laravel.com');
 });
+
+test('sending and resending invitations share a limit of 20 in 10 minutes', function () {
+    Mail::fake();
+    $this->freezeTime();
+    $owner = User::factory()->create();
+    $project = Project::factory()->for($owner, 'owner')->create();
+    $otherProject = Project::factory()->for($owner, 'owner')->create();
+    $invitation = Invitation::factory()->for($otherProject)->create();
+    $this->actingAs($owner);
+
+    foreach (range(1, 10) as $number) {
+        $this->post(route('projects.invitations.store', $project), ['email' => "guest{$number}@example.com"]);
+        $this->post(route('projects.invitations.resend', [$otherProject, $invitation]));
+    }
+    Mail::assertSentCount(20);
+    $membersPage = route('projects.members.index', $project);
+    $response = $this->from($membersPage)->post(route('projects.invitations.store', $project), ['email' => 'grace@example.com']);
+
+    $response->assertRedirect($membersPage);
+    $response->assertInvalid(['email' => 'Too many attempts. Please try again in 10 minutes.']);
+    expect(Invitation::query()->where('email', 'grace@example.com')->exists())->toBeFalse();
+    Mail::assertSentCount(20);
+
+    $this->travel(10)->minutes();
+    $this->post(route('projects.invitations.store', $project), ['email' => 'grace@example.com'])->assertValid();
+    Mail::assertSentCount(21);
+});
+
+test("one owner reaching the invitation limit does not affect another's", function () {
+    $this->freezeTime();
+    Mail::fake();
+    $project = Project::factory()->create();
+    $otherProject = Project::factory()->create();
+
+    $this->actingAs($project->owner);
+    foreach (range(1, 21) as $attempt) {
+        $this->post(route('projects.invitations.store', $project));
+    }
+    $response = $this->actingAs($otherProject->owner)->post(route('projects.invitations.store', $otherProject), ['email' => 'grace@example.com']);
+
+    $response->assertValid();
+    Mail::assertSentCount(1);
+});

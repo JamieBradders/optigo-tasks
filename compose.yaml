@@ -12,10 +12,10 @@ name: optigo-tasks
 
 services:
     web:
-        image: ghcr.io/jamiebradders/optigo-tasks:${APP_VERSION:-0.2.0}
+        image: ghcr.io/jamiebradders/optigo-tasks:${APP_VERSION:-0.2.1}
         restart: unless-stopped
         ports:
-            - '${APP_PORT:-8080}:8080'
+            - "${APP_PORT:-8080}:8080"
         environment:
             APP_KEY: ${APP_KEY:?Make a key first, as explained at the top of compose.yaml}
             # The address people open the app at. Passkeys only work at this address.
@@ -45,7 +45,7 @@ services:
             DB_DATABASE: /data/database.sqlite
             QUEUE_CONNECTION: sync
             # Updates the database when a new version starts. The three newest backups from before an update are in /data/backups.
-            AUTORUN_ENABLED: 'true'
+            AUTORUN_ENABLED: "true"
         volumes:
             - app-data:/data
             # Uploaded images. Do not mount all of storage/, which hides directories Laravel needs.

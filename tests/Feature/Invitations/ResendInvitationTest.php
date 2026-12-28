@@ -49,3 +49,24 @@ test("an invitation cannot be resent through another project's url", function ()
     expect($otherInvitation->fresh()->isExpired())->toBeTrue();
     Mail::assertNothingSent();
 });
+
+test('resending over the limit is refused with a toast, and leaves the invitation as it was', function () {
+    Mail::fake();
+    $this->freezeTime();
+    $owner = User::factory()->create();
+    $project = Project::factory()->for($owner, 'owner')->create();
+    $invitation = Invitation::factory()->for($project)->create();
+    $expired = Invitation::factory()->for($project)->expired()->create();
+    $membersPage = route('projects.members.index', $project);
+    $this->actingAs($owner)->from($membersPage);
+
+    foreach (range(1, 20) as $attempt) {
+        $this->post(route('projects.invitations.resend', [$project, $invitation]));
+    }
+    $response = $this->post(route('projects.invitations.resend', [$project, $expired]));
+
+    $response->assertRedirect($membersPage);
+    $response->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Too many attempts. Please try again in 10 minutes.']);
+    expect($expired->fresh()->isExpired())->toBeTrue();
+    Mail::assertSentCount(20);
+});

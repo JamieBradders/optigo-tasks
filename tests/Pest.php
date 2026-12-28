@@ -229,3 +229,22 @@ function useScheme(mixed $page, string $scheme): void
     $page->script("() => document.documentElement.classList.toggle('dark', '{$scheme}' === 'dark')");
     $page->wait(0.4);
 }
+
+/**
+ * Get the app's settings as they would be read with only these environment variables set.
+ *
+ * @param  array<string, string>  $environment
+ * @return array<string, mixed>
+ */
+function appConfigWith(array $environment): array
+{
+    $original = $_SERVER;
+
+    try {
+        $_SERVER = [...$_SERVER, 'APP_KEY' => '', 'APP_SECRET_SEED' => '', 'APP_PREVIOUS_KEYS' => '', ...$environment];
+
+        return require config_path('app.php');
+    } finally {
+        $_SERVER = $original;
+    }
+}

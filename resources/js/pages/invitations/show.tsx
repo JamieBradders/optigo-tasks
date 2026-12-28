@@ -52,7 +52,7 @@ export default function ShowInvitation({
                         This invitation has expired. Ask the project owner to
                         renew it.
                     </p>
-                    <TextLink href={home()}>Go to Optigo</TextLink>
+                    <TextLink href={home()}>Go to OptiGo Tasks</TextLink>
                 </div>
             )}
 

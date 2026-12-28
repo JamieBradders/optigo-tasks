@@ -78,7 +78,7 @@ pass 'leaves out private and development files'
 in_image "php -r 'exit(json_decode(file_get_contents(\"vendor/composer/installed.json\"))->dev === false ? 0 : 1);'" || fail 'leaves out development packages'
 pass 'leaves out development packages'
 
-# Page titles take the name from a variable set while building. The logo also contains the name, but not as an assignment.
+# Page titles take the name from a variable set while building, or use the same name by default. The logo also contains the name, but not as an assignment.
 in_image 'cat public/build/assets/app-*.js' >"$work_dir/bundle.js"
 grep -qE '=["`]OptiGo Tasks["`]' "$work_dir/bundle.js" || fail 'page titles in the frontend say OptiGo Tasks'
 pass 'page titles in the frontend say OptiGo Tasks'

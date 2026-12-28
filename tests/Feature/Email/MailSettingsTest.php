@@ -47,3 +47,7 @@ test('emails come from the app unless a sender name is set', function () {
     expect(mailConfigWith(['APP_NAME' => 'OptiGo Tasks'])['from']['name'])->toBe('OptiGo Tasks')
         ->and(mailConfigWith(['MAIL_FROM_NAME' => 'The Taylors'])['from']['name'])->toBe('The Taylors');
 });
+
+test('emails come from "OptiGo Tasks" when neither the app nor the sender has a name set', function () {
+    expect(mailConfigWith(['APP_NAME' => ''])['from']['name'])->toBe('OptiGo Tasks');
+});

@@ -47,6 +47,12 @@ test('pages for people who are signed out show the OptiGo Tasks logo', function 
     'invitation' => [fn (): string => route('invitations.show', Invitation::factory()->create()->token)],
 ]);
 
+test('an expired invitation links to the app by its name', function () {
+    $page = visit(Invitation::factory()->expired()->create()->url());
+
+    $page->assertSeeLink('Go to OptiGo Tasks');
+});
+
 test('the browser\'s icon is the OptiGo Tasks mark', function () {
     expect(file_get_contents(public_path('favicon.svg')))->toContain('<title>OptiGo Tasks</title>')
         ->and(getimagesize(public_path('apple-touch-icon.png')))->toMatchArray([180, 180]);

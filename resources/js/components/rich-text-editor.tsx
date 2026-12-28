@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { useEditor, useEditorState } from '@tiptap/react';
 import { exitSuggestion } from '@tiptap/suggestion';
+import { useEffect, useRef } from 'react';
 import {
     BlockEditor,
     SlashCommand,
@@ -31,9 +32,39 @@ const TOUCH_SCREEN = '(hover: none) and (pointer: coarse)';
 const CLEAR_OF_TOOLBAR = { top: 5, right: 5, bottom: 64, left: 5 };
 
 /**
+ * An editor's key handler that calls the given function on ⌘/Ctrl+Enter, in place of the line break the editor would add. Without a
+ * function, the keys are left to the editor.
+ */
+export function useSubmitOnModEnter(
+    onSubmit: (() => void) | undefined,
+): (view: unknown, event: KeyboardEvent) => boolean {
+    // An editor is created once, so it reaches the latest submit handler through a ref.
+    const submit = useRef(onSubmit);
+
+    useEffect(() => {
+        submit.current = onSubmit;
+    });
+
+    return (_view, event) => {
+        if (
+            submit.current === undefined ||
+            event.key !== 'Enter' ||
+            !(event.metaKey || event.ctrlKey)
+        ) {
+            return false;
+        }
+
+        submit.current();
+
+        return true;
+    };
+}
+
+/**
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
  * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Typing `@` offers the given Members to
  * mention. Its Markdown is read back with `editor.getMarkdown()`. It takes focus, with the caret at the end, unless `autofocus` is false.
+ * ⌘/Ctrl+Enter calls `onSubmit` if it is given.
  */
 export function useRichTextEditor({
     markdown,
@@ -41,13 +72,17 @@ export function useRichTextEditor({
     uploadImage,
     members,
     autofocus = true,
+    onSubmit,
 }: {
     markdown: string;
     placeholder?: string;
     uploadImage?: UploadImage;
     members?: ProjectMember[];
     autofocus?: boolean;
+    onSubmit?: () => void;
 }): Editor | null {
+    const handleKeyDown = useSubmitOnModEnter(onSubmit);
+
     return useEditor({
         extensions: [
             ...richTextExtensions({ placeholder, uploadImage, members }),
@@ -65,12 +100,13 @@ export function useRichTextEditor({
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
-        editorProps: window.matchMedia(TOUCH_SCREEN).matches
-            ? {
-                  scrollThreshold: CLEAR_OF_TOOLBAR,
-                  scrollMargin: CLEAR_OF_TOOLBAR,
-              }
-            : {},
+        editorProps: {
+            handleKeyDown,
+            ...(window.matchMedia(TOUCH_SCREEN).matches && {
+                scrollThreshold: CLEAR_OF_TOOLBAR,
+                scrollMargin: CLEAR_OF_TOOLBAR,
+            }),
+        },
     });
 }
 
@@ -99,6 +135,20 @@ export function isSuggestionMenuOpen(editor: Editor | null): boolean {
 }
 
 /**
+ * Close the `/` slash command menu, and say whether it was open. A "/" that the add-block button put there goes with it, while one that
+ * was typed stays.
+ */
+export function closeSlashMenu(editor: Editor): boolean {
+    if (slashCommandPluginKey.getState(editor.state)?.active !== true) {
+        return false;
+    }
+
+    exitSuggestion(editor.view, slashCommandPluginKey);
+
+    return true;
+}
+
+/**
  * Give an Esc that a dialog caught to the editor's menus, and say whether it was theirs. An open `/` slash command menu or `@` Mention
  * menu is closed here, because the dialog catches Esc before the editor and must prevent its default to stay open, which stops the editor
  * seeing the key. An Esc in the bubble menu's link field is left to that field.
@@ -118,9 +168,7 @@ export function closeEditorMenuOnEscape(
         return false;
     }
 
-    if (slashCommandPluginKey.getState(editor.state)?.active === true) {
-        exitSuggestion(editor.view, slashCommandPluginKey);
-
+    if (closeSlashMenu(editor)) {
         return true;
     }
 

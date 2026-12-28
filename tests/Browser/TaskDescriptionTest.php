@@ -1,8 +1,11 @@
 <?php
 
+use Illuminate\Support\Facades\Storage;
+
 const DESCRIPTION = '[aria-labelledby="task-description-heading"]';
 const DESCRIPTION_BOX = DESCRIPTION.' [data-slot="editor-box"]';
 const DESCRIPTION_EDITOR = DESCRIPTION.' .ProseMirror';
+const DESCRIPTION_SAVE_BUTTON = DESCRIPTION_BOX.' > div:last-child button:last-child';
 
 const EVERY_FORMAT = <<<'MARKDOWN'
     # Large heading
@@ -105,6 +108,119 @@ test('an edited description is saved, and a cancelled one is not', function () {
     $page->type(DESCRIPTION_EDITOR, 'Use the red paint.');
     $page->script(clickInDescription('Save'));
     $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText', 'Use the red paint.');
+});
+
+test('⌘/Ctrl+Enter saves the description and closes the editor', function (string $keys) {
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task));
+
+    $page->script(clickInDescription('Edit'));
+    $page->type(DESCRIPTION_EDITOR, 'Use the red paint.');
+    $page->keys(DESCRIPTION_EDITOR, $keys);
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' === null');
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText', 'Use the red paint.');
+    expect($task->refresh()->description)->toBe('Use the red paint.');
+})->with(['⌘' => 'Meta+Enter', 'Ctrl' => 'Control+Enter']);
+
+test('the shortcut closes an unchanged description without saving it', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])));
+
+    $page->script(clickInDescription('Edit'));
+    $page->script('() => { window.requests = 0; const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (...args) { window.requests++; return send.apply(this, args); }; }');
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' === null');
+    $page->assertScript('window.requests', 0);
+});
+
+test('the shortcut does nothing while an image is uploading', function () {
+    Storage::fake();
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task));
+    $lineBreaks = "document.querySelectorAll('".DESCRIPTION_EDITOR." br:not(.ProseMirror-trailingBreak)').length";
+
+    $page->script(clickInDescription('Edit'));
+    $page->type(DESCRIPTION_EDITOR, 'Here it is:');
+    $page->script(pasteImageSlowly(DESCRIPTION_EDITOR));
+    $page->assertScript(element(DESCRIPTION_SAVE_BUTTON).'.disabled');
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
+    $page->wait(0.3);
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' !== null');
+    $page->assertScript($lineBreaks, 0);
+    expect($task->refresh()->description)->toBe('Use the green paint.');
+
+    $page->script('() => { window.finishUpload(); }');
+    $page->assertScript(element(DESCRIPTION_SAVE_BUTTON).'.disabled', false);
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer img').' !== null');
+});
+
+test('the shortcut saves while the "/" or "@" menu is open, without choosing from it', function (string $trigger, string $menu) {
+    $task = dialogTask(['description' => null]);
+    $page = visit(dialogUrl($task));
+
+    $page->click(DESCRIPTION.' button');
+    $page->assertScript('document.activeElement === '.element(DESCRIPTION_EDITOR));
+    $page->keys(DESCRIPTION_EDITOR, $trigger);
+    $page->assertScript(element($menu).' !== null');
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' === null');
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText.trim()', $trigger);
+    $page->assertScript(element($menu).' === null');
+})->with([
+    'commands' => ['/', '.block-editor-slash-menu'],
+    'mentions' => ['@', '.ext-mention-list'],
+]);
+
+test('the shortcut saves from inside a code block, without leaving it', function () {
+    $task = dialogTask(['description' => "```\nconst paint = 1;\n```"]);
+    $page = visit(dialogUrl($task));
+
+    $page->script(clickInDescription('Edit'));
+    $page->keys(DESCRIPTION_EDITOR, ['x', 'Meta+Enter']);
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' === null');
+    expect(trim($task->refresh()->description))->toBe("```\nconst paint = 1;x\n```");
+});
+
+test('Shift+Enter still adds a line break to the description', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])));
+
+    $page->script(clickInDescription('Edit'));
+    $page->keys(DESCRIPTION_EDITOR, ['Shift+Enter', 'x', 'Meta+Enter']);
+
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer p').'?.innerText', "Use the green paint.\nx");
+});
+
+test('the shortcut in the link field does not save the description', function () {
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task))->resize(1440, 900);
+
+    $page->script(clickInDescription('Edit'));
+    $page->type(DESCRIPTION_EDITOR, 'Use the red paint.');
+    $page->script("() => { getSelection().selectAllChildren(document.querySelector('".DESCRIPTION_EDITOR." p')); }");
+    $page->click('.block-editor-bubble-menu button[title="Link"]');
+    $page->keys('.block-editor-link-input', 'Meta+Enter');
+    $page->wait(0.3);
+
+    $page->assertScript(element(DESCRIPTION_EDITOR).' !== null');
+    expect($task->refresh()->description)->toBe('Use the green paint.');
+});
+
+test('a description that could not be saved with the shortcut stays open', function () {
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task));
+
+    $page->script(clickInDescription('Edit'));
+    $page->type(DESCRIPTION_EDITOR, 'Use the red paint.');
+    $task->delete();
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
+
+    $page->assertSee('The description could not be saved. Please try again.');
+    $page->assertScript(element(DESCRIPTION_EDITOR).'.innerText.trim()', 'Use the red paint.');
 });
 
 test('an empty description says "Add a description…", and is edited in the same place', function () {
@@ -225,6 +341,20 @@ test('saving while the add button\'s menu is open does not save a "/"', function
     $page->click(DESCRIPTION.' .block-editor-add-block');
     $page->assertScript(element('.block-editor-slash-menu').' !== null');
     $page->click(DESCRIPTION_BOX.' > div:last-child [data-slot="button"]:last-child');
+
+    $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText.trim()', 'Use the green paint.');
+    expect(trim($task->refresh()->description))->toBe('Use the green paint.');
+});
+
+test('the shortcut does not save a "/" while the add button\'s menu is open', function () {
+    $task = dialogTask(['description' => 'Use the green paint.']);
+    $page = visit(dialogUrl($task))->resize(1440, 900);
+
+    $page->script(clickInDescription('Edit'));
+    $page->hover(DESCRIPTION_EDITOR.' p');
+    $page->click(DESCRIPTION.' .block-editor-add-block');
+    $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    $page->keys(DESCRIPTION_EDITOR, 'Meta+Enter');
 
     $page->assertScript(element(DESCRIPTION.' .rte-static-renderer').'?.innerText.trim()', 'Use the green paint.');
     expect(trim($task->refresh()->description))->toBe('Use the green paint.');

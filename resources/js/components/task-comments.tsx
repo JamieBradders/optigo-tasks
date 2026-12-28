@@ -4,7 +4,7 @@ import type { Editor } from '@tiptap/core';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { ArrowUp, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import CommentController from '@/actions/App/Http/Controllers/CommentController';
 import { BubbleMenu } from '@/components/block-editor';
@@ -14,6 +14,7 @@ import { RichTextContent } from '@/components/rich-text-content';
 import {
     isSuggestionMenuOpen,
     useIsUploadingImages,
+    useSubmitOnModEnter,
 } from '@/components/rich-text-editor';
 import { Button } from '@/components/ui/button';
 import {
@@ -460,29 +461,14 @@ function useCommentEditor({
     members: ProjectMember[];
     onSubmit: () => void;
 }): Editor | null {
-    // The editor is created once, so it reaches the latest submit handler through a ref.
-    const submit = useRef(onSubmit);
-
-    useEffect(() => {
-        submit.current = onSubmit;
-    });
+    const handleKeyDown = useSubmitOnModEnter(onSubmit);
 
     return useEditor({
         extensions: richTextExtensions({ placeholder, uploadImage, members }),
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
-        editorProps: {
-            handleKeyDown: (_view, event) => {
-                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                    submit.current();
-
-                    return true;
-                }
-
-                return false;
-            },
-        },
+        editorProps: { handleKeyDown },
     });
 }
 

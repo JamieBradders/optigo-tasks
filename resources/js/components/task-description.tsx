@@ -10,6 +10,7 @@ import InputError from '@/components/input-error';
 import { RichTextContent } from '@/components/rich-text-content';
 import {
     closeEditorMenuOnEscape,
+    closeSlashMenu,
     RichTextEditor,
     useIsUploadingImages,
     useRichTextEditor,
@@ -187,6 +188,7 @@ function TaskDescriptionEditor({
         placeholder: "Write, or press '/' for commands…",
         uploadImage: projectImageUploader(project),
         members,
+        onSubmit: () => save(),
     });
     const isUploading = useIsUploadingImages(editor);
     const [isSaving, setIsSaving] = useState(false);
@@ -208,6 +210,9 @@ function TaskDescriptionEditor({
         if (editor === null || isSaving || isUploadingImages(editor)) {
             return;
         }
+
+        // Pressing Save closes the menu by itself, but the shortcut does not.
+        closeSlashMenu(editor);
 
         const description = editor.getMarkdown();
 

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import {
     closeEditorMenuOnEscape,
+    closeSlashMenu,
     useIsUploadingImages,
     useRichTextEditor,
 } from '@/components/rich-text-editor';
@@ -168,6 +169,11 @@ function CreateTaskDialogContent({
     const create = (): void => {
         if (form.processing || isUploadingImages(editor)) {
             return;
+        }
+
+        // Pressing the button closes the menu by itself, but the shortcut does not.
+        if (editor !== null) {
+            closeSlashMenu(editor);
         }
 
         form.transform(({ title, status, assignees, categories }) => ({

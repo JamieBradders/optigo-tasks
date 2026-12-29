@@ -268,6 +268,17 @@ test('the formatting menu is shown whole over the box', function () {
     $page->assertScript("(() => { const { left, right, top, bottom } = document.querySelector('{$menu}').getBoundingClientRect(); return [[left + 4, top + 4], [right - 4, top + 4], [left + 4, bottom - 4], [right - 4, bottom - 4]].every(([x, y]) => document.elementFromPoint(x, y)?.closest('{$menu}')); })()");
 });
 
+test('the bold shortcut makes the selected text bold, and leaves the sidebar open', function () {
+    $page = visit(dialogUrl(dialogTask(['description' => 'Use the green paint.'])));
+
+    $page->script(clickInDescription('Edit'));
+    $page->assertScript('document.activeElement === '.element(DESCRIPTION_EDITOR));
+    $page->keys(DESCRIPTION_EDITOR, ['ControlOrMeta+a', 'ControlOrMeta+b']);
+
+    $page->assertScript(element(DESCRIPTION_EDITOR.' strong').'?.innerText', 'Use the green paint.');
+    $page->assertScript(element('[data-slot="sidebar"]').'.dataset.state', 'expanded');
+});
+
 test('the "/" and "@" menus are not cut off by the box, and can be clicked', function (string $trigger, string $menu, string $item, string $result) {
     $page = visit(dialogUrl(dialogTask(['description' => null])))->resize(1440, 900);
 

@@ -1,13 +1,13 @@
-import { Head } from "@inertiajs/react";
-import type { ComponentProps } from "react";
-import { SettingRow } from "@/components/settings-parts";
-import { TEXT_LINK_CLASSES } from "@/components/text-link";
-import { cn } from "@/lib/utils";
-import { edit } from "@/routes/profile";
+import { Head } from '@inertiajs/react';
+import type { ComponentProps } from 'react';
+import { SettingRow } from '@/components/settings-parts';
+import { TEXT_LINK_CLASSES } from '@/components/text-link';
+import { cn } from '@/lib/utils';
+import { edit } from '@/routes/profile';
 
-const REPOSITORY_URL = "https://github.com/JamieBradders/optigo-tasks";
+const REPOSITORY_URL = 'https://github.com/JamieBradders/optigo-tasks';
 
-function ExternalLink({ className, ...props }: ComponentProps<"a">) {
+function ExternalLink({ className, ...props }: ComponentProps<'a'>) {
     return (
         <a
             target="_blank"
@@ -38,10 +38,10 @@ export default function About({ version }: { version: string }) {
                         Backlog to Done.
                     </p>
                     <p>
-                        Found a bug? Check the{" "}
+                        Found a bug? Check the{' '}
                         <ExternalLink href={`${REPOSITORY_URL}/issues`}>
                             existing issues on GitHub
-                        </ExternalLink>{" "}
+                        </ExternalLink>{' '}
                         first. If yours isn't there, open a new one and include
                         the version above.
                     </p>
@@ -63,7 +63,7 @@ export default function About({ version }: { version: string }) {
 About.layout = {
     breadcrumbs: [
         {
-            title: "Account settings",
+            title: 'Account settings',
             href: edit(),
         },
     ],

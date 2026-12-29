@@ -121,6 +121,19 @@ function pressKey(string $key): string
     return "() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '{$key}', bubbles: true, cancelable: true })); }";
 }
 
+/** A script that pastes an image into an editor, while its upload is held up until `window.finishUpload()` is called. */
+function pasteImageSlowly(string $editor): string
+{
+    return "() => {
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function (...args) { if (args[0] instanceof FormData) { window.finishUpload = () => send.apply(this, args); } else { send.apply(this, args); } };
+        const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (character) => character.charCodeAt(0));
+        const clipboardData = new DataTransfer();
+        clipboardData.items.add(new File([bytes], 'shed.png', { type: 'image/png' }));
+        document.querySelector('{$editor}').dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }";
+}
+
 /** Add Tasks to a column of the board that boardUrl() made, in the order given from the top. */
 function addTasks(Status $status, string ...$titles): void
 {

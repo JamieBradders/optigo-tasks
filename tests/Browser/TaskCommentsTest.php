@@ -22,19 +22,6 @@ function commentOn(Task $task, string $body, ?User $author = null, array $attrib
         ->create(['body' => $body, ...$attributes]);
 }
 
-/** A script that pastes an image into the new Comment, while its upload is held up until `window.finishUpload()` is called. */
-function pasteImageSlowly(): string
-{
-    return "() => {
-        const send = XMLHttpRequest.prototype.send;
-        XMLHttpRequest.prototype.send = function (...args) { window.finishUpload = () => send.apply(this, args); };
-        const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (character) => character.charCodeAt(0));
-        const clipboardData = new DataTransfer();
-        clipboardData.items.add(new File([bytes], 'shed.png', { type: 'image/png' }));
-        document.querySelector('".NEW_COMMENT_EDITOR."').dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-    }";
-}
-
 /** A script that presses the send shortcut in the new Comment. */
 function pressSendShortcut(string $modifier): string
 {
@@ -163,7 +150,7 @@ test('a comment cannot be sent while an image is uploading', function () {
     $page = visit(dialogUrl(dialogTask()));
 
     $page->type(NEW_COMMENT_EDITOR, 'Here it is:');
-    $page->script(pasteImageSlowly());
+    $page->script(pasteImageSlowly(NEW_COMMENT_EDITOR));
 
     $page->assertScript(element(SEND_BUTTON).'.ariaDisabled', 'true');
     $page->script("() => { document.querySelector('".SEND_BUTTON."').click(); }");

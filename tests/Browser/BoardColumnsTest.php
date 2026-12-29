@@ -18,16 +18,10 @@ function panelSelector(Status $status): string
     return columnSelector($status).' > div';
 }
 
-/** A selector for the part of a Status's column that holds its cards, and scrolls when they do not fit. */
-function cardsSelector(Status $status): string
-{
-    return columnSelector($status).' [data-slot="kanban-column-content"]';
-}
-
 /** Add more Tasks to a Status than fit in its column. */
 function overfillColumn(Status $status): void
 {
-    addTasks($status, ...array_map(fn (int $number): string => "Task {$number}", range(1, 30)));
+    addTasks($status, ...manyTitles());
 }
 
 /** A script that scrolls a Status's cards as far down as they go. */
@@ -39,35 +33,7 @@ function scrollCardsToEnd(Status $status): string
 /** A script that drags the first card in a column by mouse, and drops it a distance above the bottom of another column. */
 function dragFirstCard(Status $from, Status $to, int $aboveBottom): string
 {
-    $card = element(columnSelector($from).' [data-slot="kanban-item"]');
-    $target = element(columnSelector($to));
-
-    return <<<JS
-        async () => {
-            const start = {$card}.getBoundingClientRect();
-            const end = {$target}.getBoundingClientRect();
-            const from = { x: start.left + 20, y: start.top + 10 };
-            const to = { x: end.left + end.width / 2, y: end.bottom - {$aboveBottom} };
-            const send = async (type, target, progress) => {
-                target.dispatchEvent(new MouseEvent(type, {
-                    bubbles: true,
-                    cancelable: true,
-                    button: 0,
-                    clientX: from.x + (to.x - from.x) * progress,
-                    clientY: from.y + (to.y - from.y) * progress,
-                }));
-                await new Promise((resolve) => setTimeout(resolve, 50));
-            };
-
-            await send('mousedown', {$card}, 0);
-
-            for (const progress of [0.25, 0.5, 0.75, 1, 1]) {
-                await send('mousemove', document, progress);
-            }
-
-            await send('mouseup', document, 1);
-        }
-        JS;
+    return dragCard(element(columnSelector($from).' [data-slot="kanban-item"]'), $to, measure(columnSelector($to), 'bottom')." - {$aboveBottom}");
 }
 
 test('each status has its own pill, naming it beside a dot, and its own tint', function (Status $status, string $name, string $pill, string $dot, string $tint) {

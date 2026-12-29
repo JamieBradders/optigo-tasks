@@ -142,6 +142,8 @@ const TOUCH_SENSOR_OPTIONS = {
 };
 const KEYBOARD_SENSOR_OPTIONS = {
     coordinateGetter: sortableKeyboardCoordinates,
+    // Smooth scrolling would still be under way when the item is measured in its new place.
+    scrollBehavior: 'auto' as const,
 };
 /**
  * Ignore the click a browser sends when a drag ends. dnd-kit keeps that click from the page's own handlers for just as long, but not from the
@@ -155,6 +157,107 @@ function ignoreClickAfterDrag(): void {
         () => window.removeEventListener('click', preventDefault, true),
         50,
     );
+}
+
+/** The part of a column that holds its items, and scrolls if it has less room than they need. */
+const COLUMN_CONTENT_SELECTOR = '[data-slot="kanban-column-content"]';
+
+/** Whether a column shows the whole of an item, give or take a pixel, rather than having scrolled some of it out of view. */
+function isShownWhole(
+    item: Pick<DOMRect, 'top' | 'bottom'>,
+    content: Pick<DOMRect, 'top' | 'bottom'>,
+): boolean {
+    return item.top >= content.top - 1 && item.bottom <= content.bottom + 1;
+}
+
+/** Return the column if the pointer is level with it, above or below, and undefined if it is off to one side. */
+function findColumnInLine(
+    { droppableRects, pointerCoordinates }: Parameters<CollisionDetection>[0],
+    columnId: string | undefined,
+): string | undefined {
+    const rect =
+        columnId === undefined ? undefined : droppableRects.get(columnId);
+
+    return rect &&
+        pointerCoordinates &&
+        pointerCoordinates.x >= rect.left &&
+        pointerCoordinates.x <= rect.right
+        ? columnId
+        : undefined;
+}
+
+/**
+ * Whether the pointer is below where a column's last item would be if the dragged item were not in the column. A tall item placed above the
+ * last one pushes it down and fills the space below it, so where the last item is now would not do.
+ */
+function isBelowLastItem(
+    {
+        active,
+        droppableRects,
+        pointerCoordinates,
+    }: Parameters<CollisionDetection>[0],
+    itemIds: string[],
+    content: DOMRect | undefined,
+): boolean {
+    const lastId = itemIds.filter((id) => id !== active.id).at(-1);
+    const lastRect = lastId === undefined ? null : droppableRects.get(lastId);
+
+    if (!lastRect || !pointerCoordinates || !content) return false;
+
+    // Goes by where the items were measured, not their order, because just after a move the order is ahead of the measurements.
+    const activeRect = droppableRects.get(active.id);
+    const pushedDownBy =
+        activeRect &&
+        activeRect.left === lastRect.left &&
+        activeRect.top < lastRect.top
+            ? activeRect.height
+            : 0;
+    const last = {
+        top: lastRect.top - pushedDownBy,
+        bottom: lastRect.bottom - pushedDownBy,
+    };
+
+    return isShownWhole(last, content) && pointerCoordinates.y > last.bottom;
+}
+
+/** Find the closest item that a column shows, or of all its items if it shows none whole. */
+function findClosestShownItem(
+    args: Parameters<CollisionDetection>[0],
+    itemIds: string[],
+    content: DOMRect | undefined,
+): UniqueIdentifier | undefined {
+    const items = args.droppableContainers.filter(({ id }) =>
+        itemIds.includes(String(id)),
+    );
+    const shownItems = items.filter(({ id }) => {
+        const rect = args.droppableRects.get(id);
+
+        return rect && content && isShownWhole(rect, content);
+    });
+
+    return closestCenter({
+        ...args,
+        droppableContainers: shownItems.length > 0 ? shownItems : items,
+    })[0]?.id;
+}
+
+/** Scroll an item's column just far enough to show the whole item. Does nothing in a column that does not scroll by itself. */
+function revealItem(id: UniqueIdentifier): void {
+    const item = document.querySelector(
+        `[data-slot="kanban-item"][data-value="${window.CSS.escape(String(id))}"]`,
+    );
+    const content = item?.closest(COLUMN_CONTENT_SELECTOR);
+
+    if (!item || !content) return;
+
+    const { top, bottom } = item.getBoundingClientRect();
+    const shown = content.getBoundingClientRect();
+
+    if (top < shown.top) {
+        content.scrollTop -= shown.top - top;
+    } else if (bottom > shown.bottom) {
+        content.scrollTop += bottom - shown.bottom;
+    }
 }
 
 const MEASURING_CONFIG = {
@@ -232,6 +335,16 @@ function Kanban<T>({
         valueRef.current = value;
         getItemValueRef.current = getItemValue;
     });
+
+    // An item to bring into view once the board has rendered it in its new place.
+    const itemToRevealRef = useRef<UniqueIdentifier | null>(null);
+    useLayoutEffect(() => {
+        if (itemToRevealRef.current !== null) {
+            revealItem(itemToRevealRef.current);
+            itemToRevealRef.current = null;
+        }
+    });
+
     const dragOriginRef = useRef<{
         value: Record<string, T[]>;
         container: string | undefined;
@@ -298,20 +411,43 @@ function Kanban<T>({
             if (!args.pointerCoordinates) return rectIntersection(args);
 
             let overId = getFirstCollision(pointerWithin(args), 'id');
-            if (overId != null) {
-                // Over a column's empty space: resolve to its closest item, if any.
-                if (isColumn(overId)) {
-                    const itemIds = new Set(
-                        columns[overId as string].map(getItemValue),
-                    );
+            // Just past the end of the column last dragged over still counts as that column, because it may be scrolling.
+            const columnId =
+                overId !== null
+                    ? findContainer(overId)
+                    : findColumnInLine(
+                          args,
+                          lastOverIdRef.current !== null
+                              ? findContainer(lastOverIdRef.current)
+                              : undefined,
+                      );
+            if (columnId !== undefined) {
+                const content = args.droppableContainers
+                    .find((container) => container.id === columnId)
+                    ?.node.current?.querySelector(COLUMN_CONTENT_SELECTOR)
+                    ?.getBoundingClientRect();
+                const { y } = args.pointerCoordinates;
+                const isOverContent =
+                    content !== undefined &&
+                    y >= content.top &&
+                    y <= content.bottom;
+
+                const itemIds = columns[columnId].map(getItemValue);
+
+                if (isBelowLastItem(args, itemIds, content)) {
+                    // The column itself stands for its end, for an item that is not in it yet.
+                    overId = itemIds.includes(String(args.active.id))
+                        ? itemIds[itemIds.length - 1]
+                        : columnId;
+                } else if (
+                    overId === null ||
+                    isColumn(overId) ||
+                    // The pointer is not where the column shows its items, so the one under it has scrolled out of view.
+                    !isOverContent
+                ) {
                     overId =
-                        closestCenter({
-                            ...args,
-                            droppableContainers:
-                                args.droppableContainers.filter((container) =>
-                                    itemIds.has(container.id as string),
-                                ),
-                        })[0]?.id ?? overId;
+                        findClosestShownItem(args, itemIds, content) ??
+                        columnId;
                 }
                 lastOverIdRef.current = overId;
                 return [{ id: overId }];
@@ -322,7 +458,7 @@ function Kanban<T>({
                 ? [{ id: lastOverIdRef.current }]
                 : rectIntersection(args);
         },
-        [columns, getItemValue, isColumn],
+        [columns, findContainer, getItemValue, isColumn],
     );
 
     const commitChange = useCallback(
@@ -445,6 +581,11 @@ function Kanban<T>({
                 return;
             }
 
+            // A pointer scrolls the column itself, by going near its edge.
+            if (event.activatorEvent instanceof KeyboardEvent) {
+                itemToRevealRef.current = active.id;
+            }
+
             if (activeContainer !== overContainer) {
                 const activeItems = columns[activeContainer];
                 const overItems = columns[overContainer];
@@ -526,6 +667,7 @@ function Kanban<T>({
         (event: DragEndEvent) => {
             const { active, over } = event;
             lastOverIdRef.current = null;
+            itemToRevealRef.current = active.id;
             setActiveId(null);
             ignoreClickAfterDrag();
             onDragEnd?.(event);

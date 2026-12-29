@@ -99,6 +99,62 @@ function columnSelector(Status $status): string
     return "[data-slot=\"kanban-column\"][data-value=\"{$status->value}\"]";
 }
 
+/** A selector for the part of a Status's column that holds its cards, and scrolls when they do not fit. */
+function cardsSelector(Status $status): string
+{
+    return columnSelector($status).' [data-slot="kanban-column-content"]';
+}
+
+/** Titles for more Tasks than fit in a column. */
+function manyTitles(): array
+{
+    return array_map(fn (int $number): string => "Task {$number}", range(1, 30));
+}
+
+/**
+ * A script that drags a card by mouse to a height in a Status's column, holds it there until a condition is met, and drops it.
+ * The card, the height and the condition are scripts.
+ */
+function dragCard(string $card, Status $to, string $height, string $holdUntil = 'true'): string
+{
+    $column = element(columnSelector($to));
+
+    return <<<JS
+        async () => {
+            const card = {$card};
+            const start = card.getBoundingClientRect();
+            const end = {$column}.getBoundingClientRect();
+            const from = { x: start.left + 20, y: start.top + 10 };
+            const to = { x: end.left + end.width / 2, y: {$height} };
+            const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+            const send = async (type, target, progress) => {
+                target.dispatchEvent(new MouseEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    button: 0,
+                    clientX: from.x + (to.x - from.x) * progress,
+                    clientY: from.y + (to.y - from.y) * progress,
+                }));
+                await pause(50);
+            };
+
+            await send('mousedown', card, 0);
+
+            for (const progress of [0.25, 0.5, 0.75, 1, 1]) {
+                await send('mousemove', document, progress);
+            }
+
+            for (let waited = 0; waited < 4000 && !({$holdUntil}); waited += 50) {
+                await pause(50);
+            }
+
+            // Lets the board catch up with where the column has scrolled to.
+            await pause(100);
+            await send('mouseup', document, 1);
+        }
+        JS;
+}
+
 /** Add a Task to a board made by boardUrl(), and return it. */
 function dialogTask(array $attributes = []): Task
 {

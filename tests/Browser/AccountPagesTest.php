@@ -109,7 +109,7 @@ test('account settings have the same title and tabs as project settings', functi
 
     $page->assertScript($look(ACCOUNT_TABS), $projectLook);
     $page->assertScript("Array.from(document.querySelectorAll('h1')).map((heading) => heading.innerText).join()", 'Account settings');
-    $page->assertScript("Array.from(document.querySelectorAll('".ACCOUNT_TABS." a')).map((tab) => tab.innerText).join()", 'Profile,Security,Appearance');
+    $page->assertScript("Array.from(document.querySelectorAll('".ACCOUNT_TABS." a')).map((tab) => tab.innerText).join()", 'Profile,Security,Appearance,About');
     $page->assertNoJavaScriptErrors();
 });
 
@@ -124,9 +124,26 @@ test('each account tab opens at its own address', function () {
     $page->assertPathIs('/settings/appearance');
     $page->assertScript($current, 'Appearance');
 
+    $page->click(ACCOUNT_TABS.' a[href$="/settings/about"]');
+
+    $page->assertPathIs('/settings/about');
+    $page->assertScript($current, 'About');
+
     $page->click(ACCOUNT_TABS.' a[href$="/settings/security"]');
 
     $page->assertPathIs('/user/confirm-password');
+});
+
+test('the about page shows the version above links to the issues and the repository', function () {
+    config(['app.version' => '1.2.3']);
+    test()->actingAs(User::factory()->create());
+
+    $page = waitForReact(visit('/settings/about'), ACCOUNT_TABS);
+
+    $page->assertSeeIn('[data-test="version"]', '1.2.3');
+    $page->assertScript("Array.from(document.querySelectorAll('main a[target=\"_blank\"]')).map((link) => link.href).join()", 'https://github.com/JamieBradders/optigo-tasks/issues,https://github.com/JamieBradders/optigo-tasks');
+    $page->assertScript("Boolean(document.querySelector('[data-test=\"version\"]').compareDocumentPosition(document.querySelector('main a[href\$=\"/issues\"]')) & Node.DOCUMENT_POSITION_FOLLOWING)");
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a profile change can be cancelled or saved, and the buttons appear only then', function () {
@@ -291,7 +308,7 @@ test('account pages fit a phone', function (string $route) {
     }
 
     visitOnPhone(route($route))->assertScript('document.documentElement.scrollWidth <= window.innerWidth');
-})->with(['login', 'register', 'profile.edit', 'appearance.edit', 'projects.create']);
+})->with(['login', 'register', 'profile.edit', 'appearance.edit', 'about.show', 'projects.create']);
 
 test('the security settings fit a phone', function () {
     visitSecurity('code')->resize(390, 844)->assertScript('document.documentElement.scrollWidth <= window.innerWidth');

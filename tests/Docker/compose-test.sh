@@ -64,8 +64,9 @@ docker compose down --volumes --remove-orphans >/dev/null 2>&1
 [ "$(in_image 'echo "$(id -u):$(id -g)"')" = '1000:1000' ] || fail 'runs as user and group 1000'
 pass 'runs as user and group 1000'
 
-[ "$(in_image 'echo "$APP_VERSION"')" = '1.2.3' ] || fail 'knows its version'
-pass 'knows its version'
+version="$(in_image 'cd /var/www/html && APP_VERSION=9.9.9 php artisan config:show app.version')"
+[[ "$version" == *' 1.2.3'* ]] || fail "knows its version, whatever the environment says, but found: $version"
+pass 'knows its version, whatever the environment says'
 
 labels="$(docker image inspect optigo-tasks:local --format '{{index .Config.Labels "org.opencontainers.image.title"}} {{index .Config.Labels "org.opencontainers.image.version"}}')"
 [ "$labels" = 'OptiGo Tasks 1.2.3' ] || fail "is labelled with its own name and version, but found: $labels"

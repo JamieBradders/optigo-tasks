@@ -100,6 +100,21 @@ test('⌘/Ctrl+Enter creates the task at the top of Todo, from the title or the 
     'Ctrl in the description' => ['Control+Enter', '[role="dialog"] .ProseMirror'],
 ]);
 
+test('the shortcut does not save a "/" while the add button\'s menu is open', function () {
+    $task = dialogTask();
+    $page = visit(route('projects.show', $task->project))->resize(1440, 900);
+
+    $page->click(NEW_TASK);
+    $page->fill('#new-task-title', 'Paint the fence');
+    $page->hover(DIALOG.' .ProseMirror p');
+    $page->click(DIALOG.' .block-editor-add-block');
+    $page->assertScript(element('.block-editor-slash-menu').' !== null');
+    $page->keys(DIALOG.' .ProseMirror', 'Meta+Enter');
+
+    $page->assertScript(element(DIALOG).' === null');
+    expect($task->project->tasks()->where('title', 'Paint the fence')->sole()->description)->toBeNull();
+});
+
 test('a task is added to the top of the status chosen for it', function () {
     $task = dialogTask(['status' => Status::Done]);
     $page = visit(route('projects.show', $task->project));

@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application Version
+    |--------------------------------------------------------------------------
+    |
+    | The release that is running, such as "1.2.3", which bug reports quote.
+    | The Dockerfile writes it to a file, instead of it being an environment
+    | variable, so that the people running the app don't change it by mistake.
+    | There is no such file when the app runs from source.
+    |
+    */
+
+    'version' => is_file(base_path('VERSION')) ? trim((string) file_get_contents(base_path('VERSION'))) : null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

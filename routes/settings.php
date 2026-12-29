@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\AboutController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TestEmailController;
@@ -24,6 +25,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::get('settings/about', [AboutController::class, 'show'])->name('about.show');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

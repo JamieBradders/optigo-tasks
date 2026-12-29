@@ -56,6 +56,10 @@ _Avoid_: Owner (reserved for **Projects**), responsible
 A named, coloured marker defined within a **Project**, which **Members** attach to any number of its **Tasks** to group them.
 _Avoid_: Label, tag
 
+**Draft**:
+A **Member**'s unsaved changes to a **Task**'s description, kept only while they have that Task open and never seen by other Members.
+_Avoid_: Autosave, unsaved version, revision
+
 **Comment**:
 A message written by a **Member** (its author) on a **Task**.
 _Avoid_: Note, reply, activity

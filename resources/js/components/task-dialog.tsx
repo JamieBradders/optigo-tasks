@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
-import type { FormEvent, KeyboardEvent } from 'react';
-import { useId, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent, Ref, SyntheticEvent } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import TaskController from '@/actions/App/Http/Controllers/TaskController';
 import { CHOSEN_STATUS_PILL_ID } from '@/components/status-switcher';
@@ -21,6 +21,7 @@ import {
 } from '@/components/task-comments';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { useDescriptionDraft } from '@/hooks/use-description-draft';
 import { show } from '@/routes/projects';
 import { changeTask } from '@/lib/board';
 import type {
@@ -40,6 +41,12 @@ export function taskCardLinkId(taskId: number): string {
 
 /** The footer's steps for deleting a Task: not asked for, waiting for an answer, or dismissed, which returns focus to the button that asked. */
 type DeleteStep = 'idle' | 'confirming' | 'dismissed';
+
+/** Lets the Task dialog check with its contents before it closes. */
+type TaskDialogContentHandle = {
+    /** Ask what to do with an unsaved Draft, if there is one, and say whether the dialog should stay open for the answer. */
+    askBeforeClosing: () => boolean;
+};
 
 /**
  * The open Task, in a wide dialog over its Project's board. Closing the dialog returns to the board's URL.
@@ -66,8 +73,11 @@ export function TaskDialog({
     // save lands before it does.
     const [closedTaskId, setClosedTaskId] = useState<number>();
     const [isDeleting, setIsDeleting] = useState(false);
+    const content = useRef<TaskDialogContentHandle>(null);
 
-    if (task !== undefined && task !== shownTask) {
+    // A closed Task stays in the page's props until the board has loaded. Showing it again would keep the state of its contents, such as an
+    // open editor, for the next time it is opened.
+    if (task !== undefined && task !== shownTask && task.id !== closedTaskId) {
         setShownTask(task);
     }
 
@@ -96,7 +106,11 @@ export function TaskDialog({
             onOpenChange={(open) => {
                 // The dialog stays open until a delete is answered: Inertia ignores the answer once the board's URL has loaded, which could
                 // leave the deleted Task's card on the board.
-                if (!open && !isDeleting) {
+                if (
+                    !open &&
+                    !isDeleting &&
+                    !content.current?.askBeforeClosing()
+                ) {
                     close();
                 }
             }}
@@ -104,6 +118,7 @@ export function TaskDialog({
             {shownTask && (
                 <TaskDialogContent
                     key={shownTask.id}
+                    ref={content}
                     project={project}
                     members={members}
                     categories={categories}
@@ -112,6 +127,7 @@ export function TaskDialog({
                     comments={shownComments ?? []}
                     isDeleting={isDeleting}
                     onDeletingChange={setIsDeleting}
+                    onClose={close}
                     onClosed={(event) => {
                         // Radix returns focus to a dialog's trigger, but this dialog is opened by a link. The card is looked up because
                         // changing the Status moves it to another column. It is missing if the Task was deleted or the board hides it.
@@ -151,7 +167,9 @@ function TaskDialogContent({
     comments,
     isDeleting,
     onDeletingChange,
+    onClose,
     onClosed,
+    ref,
 }: {
     project: ProjectSummary;
     members: ProjectMember[];
@@ -161,11 +179,65 @@ function TaskDialogContent({
     comments: TaskComment[];
     isDeleting: boolean;
     onDeletingChange: (isDeleting: boolean) => void;
+    onClose: () => void;
     onClosed: (event: Event) => void;
+    ref: Ref<TaskDialogContentHandle>;
 }) {
     const form = useForm({ title: task.title });
+    const description = useDescriptionDraft(project, task);
     const descriptionEditor = useRef<TaskDescriptionEditorHandle>(null);
     const [deleteStep, setDeleteStep] = useState<DeleteStep>('idle');
+    const [isClosing, setIsClosing] = useState(false);
+    const { draft } = description;
+    const isAskingAboutDraft = isClosing && description.hasUnsavedChanges;
+
+    // Once the Draft has gone, such as by pressing Cancel, there is nothing left to ask about. The next one must not bring the question back.
+    if (isClosing && !description.hasUnsavedChanges) {
+        setIsClosing(false);
+    }
+
+    useImperativeHandle(ref, () => ({
+        askBeforeClosing: () => {
+            if (!description.hasUnsavedChanges) {
+                return false;
+            }
+
+            // The save is about to settle what there is to ask, and closing now would cancel it.
+            if (description.isSaving) {
+                return true;
+            }
+
+            setDeleteStep('idle');
+            setIsClosing(true);
+
+            return true;
+        },
+    }));
+
+    const continueDraft = (): void => {
+        setIsClosing(false);
+        description.edit();
+        // If the editor is not open yet, it takes focus as it opens.
+        descriptionEditor.current?.focus();
+    };
+
+    // Going back to an open editor, by clicking or typing in it, also answers the footer's question. Focus alone does not, because an image
+    // that finishes uploading moves it there.
+    const continueDraftInEditor = (event: SyntheticEvent): void => {
+        if (
+            isAskingAboutDraft &&
+            !description.isSaving &&
+            event.target instanceof HTMLElement &&
+            event.target.isContentEditable
+        ) {
+            setIsClosing(false);
+        }
+    };
+
+    const discardAndClose = (): void => {
+        description.discard();
+        onClose();
+    };
 
     const deleteTask = (): void => {
         const stopDeleting = (): void => {
@@ -232,9 +304,9 @@ function TaskDialogContent({
         }
     };
 
-    // While the footer asks whether to delete the Task, Esc only answers "Keep it", and nothing being edited sees it. Otherwise,
+    // While the footer asks a question, Esc only answers "Keep it" or goes back to the Draft, and nothing being edited sees it. Otherwise,
     // Esc first goes to a Comment editor that is editing a Comment or holds a draft, then to the description while it is being edited, then
-    // throws away an unsaved title edit, and only closes the dialog once there is nothing to lose.
+    // throws away an unsaved title edit, and only then closes the dialog, which asks about a Draft first.
     const handleEscapeKeyDown = (event: globalThis.KeyboardEvent): void => {
         if (deleteStep === 'confirming') {
             event.preventDefault();
@@ -242,6 +314,17 @@ function TaskDialogContent({
 
             if (!isDeleting) {
                 setDeleteStep('dismissed');
+            }
+
+            return;
+        }
+
+        if (isAskingAboutDraft) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            if (!description.isSaving) {
+                continueDraft();
             }
 
             return;
@@ -270,7 +353,7 @@ function TaskDialogContent({
         <TaskDialogLayout
             project={project}
             name={task.identifier}
-            hidesFooterWhileTyping
+            hidesFooterWhileTyping={!isAskingAboutDraft}
             onEscapeKeyDown={handleEscapeKeyDown}
             onCloseAutoFocus={onClosed}
             onOpenAutoFocus={(event) => {
@@ -279,7 +362,21 @@ function TaskDialogContent({
                 (event.currentTarget as HTMLElement).focus();
             }}
             footer={
-                deleteStep === 'confirming' ? (
+                isAskingAboutDraft ? (
+                    <ConfirmClose
+                        isSaving={description.isSaving}
+                        canSave={!description.isUploading}
+                        onDiscard={discardAndClose}
+                        onSave={() => {
+                            if (draft !== null) {
+                                description.save(draft.markdown, {
+                                    onSaved: onClose,
+                                    onRefused: continueDraft,
+                                });
+                            }
+                        }}
+                    />
+                ) : deleteStep === 'confirming' ? (
                     <ConfirmDelete
                         isDeleting={isDeleting}
                         onKeep={() => setDeleteStep('dismissed')}
@@ -344,11 +441,16 @@ function TaskDialogContent({
                 }
             />
 
-            <div className="mb-7">
+            <div
+                className="mb-7"
+                onPointerDownCapture={continueDraftInEditor}
+                onKeyDownCapture={continueDraftInEditor}
+            >
                 <TaskDescription
                     project={project}
                     members={members}
                     task={task}
+                    description={{ ...description, edit: continueDraft }}
                     editorRef={descriptionEditor}
                 />
             </div>
@@ -401,6 +503,54 @@ function ConfirmDelete({
                     onClick={onDelete}
                 >
                     Delete task
+                </Button>
+            </div>
+        </>
+    );
+}
+
+/**
+ * Asks, in place of the footer, what to do with a Draft of the description before the Task closes. Continuing the Draft, in the
+ * description above, answers it too. The question itself takes focus, so that screen readers announce it and no key pressed by accident
+ * answers it.
+ */
+function ConfirmClose({
+    isSaving,
+    canSave,
+    onDiscard,
+    onSave,
+}: {
+    isSaving: boolean;
+    canSave: boolean;
+    onDiscard: () => void;
+    onSave: () => void;
+}) {
+    const question = useRef<HTMLParagraphElement>(null);
+
+    useEffect(() => question.current?.focus(), []);
+
+    return (
+        <>
+            <p ref={question} tabIndex={-1} className="outline-none">
+                Save your changes to the description?
+            </p>
+
+            <div className="ml-auto flex gap-1">
+                <Button
+                    variant="ghost"
+                    className="text-[13px] text-danger-text"
+                    disabled={isSaving}
+                    onClick={onDiscard}
+                >
+                    Discard
+                </Button>
+
+                <Button
+                    className="text-[13px]"
+                    disabled={isSaving || !canSave}
+                    onClick={onSave}
+                >
+                    Save
                 </Button>
             </div>
         </>

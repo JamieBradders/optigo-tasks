@@ -6,16 +6,34 @@ use App\Models\Task;
 const NEW_TASK_FIELD = '[data-slot="kanban-column"] form input';
 const SHOW_ALL = '[data-slot="kanban-column"] button[aria-pressed]';
 
-/** A selector for the "New task" row that ends a Status's column. */
-function newTaskRow(Status $status, string $name): string
+/** A selector for the plus in the header of a Status's column, which opens the field for adding a Task. */
+function addTaskButton(Status $status, string $name): string
 {
-    return columnSelector($status)." button[aria-label=\"New task in {$name}\"]";
+    return columnSelector($status)." header button[aria-label=\"Add task to {$name}\"]";
 }
 
 /** A selector for the tinted panel drawn in a Status's column. */
 function panelSelector(Status $status): string
 {
     return columnSelector($status).' > div';
+}
+
+/** A selector for the part of a Status's column that holds its cards, and scrolls when they do not fit. */
+function cardsSelector(Status $status): string
+{
+    return columnSelector($status).' [data-slot="kanban-column-content"]';
+}
+
+/** Add more Tasks to a Status than fit in its column. */
+function overfillColumn(Status $status): void
+{
+    addTasks($status, ...array_map(fn (int $number): string => "Task {$number}", range(1, 30)));
+}
+
+/** A script that scrolls a Status's cards as far down as they go. */
+function scrollCardsToEnd(Status $status): string
+{
+    return '() => { const cards = '.element(cardsSelector($status)).'; cards.scrollTop = cards.scrollHeight; }';
 }
 
 /** A script that drags the first card in a column by mouse, and drops it a distance above the bottom of another column. */
@@ -92,9 +110,96 @@ test('a column is only as tall as its tasks', function () {
     addTasks(Status::Todo, 'Paint the shed');
     $page = visit($url);
 
-    $page->assertScript(measure(panelSelector(Status::Backlog), 'height'), 84);
-    $page->assertScript(measure(panelSelector(Status::Todo), 'height').' > 84');
+    $page->assertScript(measure(panelSelector(Status::Backlog), 'height'), 44);
+    $page->assertScript(measure(panelSelector(Status::Todo), 'height').' > 44');
     $page->assertDontSee('No tasks');
+});
+
+test('a long column\'s cards scroll by themselves, below its header', function () {
+    $url = boardUrl();
+    overfillColumn(Status::Backlog);
+    overfillColumn(Status::Todo);
+    $page = visit($url)->resize(1440, 800);
+
+    $page->assertScript('document.documentElement.scrollHeight <= window.innerHeight');
+
+    $page->script(scrollCardsToEnd(Status::Todo));
+
+    $page->assertScript(element(cardsSelector(Status::Todo)).'.scrollTop > 0');
+    $page->assertScript(element(cardsSelector(Status::Backlog)).'.scrollTop', 0);
+    $page->assertScript(measure(columnSelector(Status::Todo).' h2', 'top').' > '.measure('main > header', 'bottom').' - 1');
+    $page->assertScript(measure(cardsSelector(Status::Todo), 'top').' >= '.measure(columnSelector(Status::Todo).' h2', 'bottom'));
+    $page->assertScript(measure(panelSelector(Status::Todo), 'bottom').' <= window.innerHeight');
+    $page->assertScript(measure(cardsSelector(Status::Todo).' > :last-child', 'bottom').' <= '.measure(cardsSelector(Status::Todo), 'bottom'));
+});
+
+test('a long column cuts its cards off at the bottom of its panel, and leaves room for focus rings at the sides', function () {
+    $url = boardUrl();
+    overfillColumn(Status::Todo);
+    $page = visit($url)->resize(1440, 800);
+    $card = columnSelector(Status::Todo).' [data-slot="card"]';
+
+    $page->assertScript(measure(cardsSelector(Status::Todo), 'bottom').' - '.measure(panelSelector(Status::Todo), 'bottom'), 0);
+    $page->assertScript(measure($card, 'left').' - '.measure(cardsSelector(Status::Todo), 'left').' >= 3');
+    $page->assertScript(element(cardsSelector(Status::Todo)).'.getBoundingClientRect().left + '.element(cardsSelector(Status::Todo)).'.clientWidth - '.measure($card, 'right').' >= 3');
+});
+
+test('a page opened from the board grows past the window, as it did before', function () {
+    $page = visit(boardUrl())->resize(1440, 250);
+
+    $page->click('main > header a');
+
+    $page->assertPathEndsWith('/categories');
+    $page->assertScript(measure('main', 'height').' > window.innerHeight');
+});
+
+test('a long column\'s scrollbar is thin, in its status\'s colour', function (Status $status, string $colour) {
+    $url = boardUrl();
+    overfillColumn($status);
+    $page = visit($url);
+
+    $page->assertScript(styleOf(cardsSelector($status), 'scrollbarWidth'), 'thin');
+    $page->assertScript(styleOf(cardsSelector($status), 'scrollbarColor'), "{$colour} rgba(0, 0, 0, 0)");
+})->with([
+    'backlog' => [Status::Backlog, 'rgb(146, 145, 139)'],
+    'todo' => [Status::Todo, 'rgb(154, 124, 191)'],
+    'in progress' => [Status::InProgress, 'rgb(84, 144, 200)'],
+    'done' => [Status::Done, 'rgb(94, 159, 120)'],
+]);
+
+test('in a very short window the board stays 320px tall, and the page scrolls to the rest of it', function () {
+    $url = boardUrl();
+    overfillColumn(Status::Todo);
+    $page = visit($url)->resize(1440, 250);
+
+    $page->assertScript(measure('[data-slot="kanban"]', 'height'), 320);
+
+    $page->script('() => window.scrollTo(0, document.documentElement.scrollHeight)');
+
+    $page->assertScript('window.scrollY > 0');
+    $page->assertScript(measure(panelSelector(Status::Todo), 'bottom').' <= window.innerHeight');
+});
+
+test('adding a task to a long column scrolls it to the new task, but opening the field does not', function () {
+    $url = boardUrl();
+    overfillColumn(Status::Todo);
+    $page = visit($url)->resize(1440, 800);
+    $page->script(scrollCardsToEnd(Status::Todo));
+
+    $scrolledTo = $page->script(element(cardsSelector(Status::Todo)).'.scrollTop');
+
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
+
+    $page->assertScript('document.activeElement === '.element(NEW_TASK_FIELD));
+    $page->assertScript(element(cardsSelector(Status::Todo)).'.scrollTop', $scrolledTo);
+    $page->assertScript(measure(NEW_TASK_FIELD, 'top').' >= '.measure(columnSelector(Status::Todo).' h2', 'bottom'));
+    $page->assertScript(measure(NEW_TASK_FIELD, 'bottom').' <= '.measure(cardsSelector(Status::Todo), 'top'));
+
+    $page->type(NEW_TASK_FIELD, 'Paint the shed')->keys(NEW_TASK_FIELD, 'Enter');
+
+    $page->assertSee('Paint the shed');
+    $page->assertScript(element(cardsSelector(Status::Todo)).'.scrollTop', 0);
+    $page->assertScript(titlesIn(Status::Todo).".startsWith('Paint the shed,')");
 });
 
 test('a card can be dropped far below a column\'s last card', function () {
@@ -137,38 +242,31 @@ test('a card can be moved to another column with the keyboard', function () {
     $page->assertScript(titlesIn(Status::Todo), 'Paint the shed');
 });
 
-test('the new task row ends the column in its status\'s text colour', function () {
+test('every column has a plus in its top right corner, in its status\'s text colour, that opens the field', function (string ...$titles) {
     $url = boardUrl();
-    addTasks(Status::Todo, 'Paint the shed');
+    addTasks(Status::Done, ...$titles);
     $page = visit($url);
-    $row = newTaskRow(Status::Todo, 'Todo');
-
-    $page->assertScript(element($row).'.innerText.trim()', 'New task');
-    $page->assertScript(styleOf($row, 'color'), 'rgb(89, 64, 122)');
-    $page->assertScript(measure($row, 'top').' >= '.measure(columnSelector(Status::Todo).' [data-slot="card"]', 'bottom'));
-});
-
-test('a column with tasks also has a plus in its top right corner that opens the field', function () {
-    $url = boardUrl();
-    addTasks(Status::Done, 'Paint the shed');
-    $page = visit($url);
-    $plus = columnSelector(Status::Done).' header button[aria-label="Add task to Done"]';
+    $plus = addTaskButton(Status::Done, 'Done');
 
     $page->assertScript(measure(panelSelector(Status::Done), 'right').' - '.measure($plus, 'right'), 8);
-    $page->assertNotPresent(columnSelector(Status::Todo).' header button');
+    $page->assertScript(styleOf($plus, 'color'), 'rgb(42, 91, 61)');
+    $page->assertScript(element(panelSelector(Status::Done)).".querySelectorAll('button[aria-label*=\"task\"]').length", 1);
 
     $page->click($plus);
 
     $page->assertScript('document.activeElement === '.element(NEW_TASK_FIELD));
     $page->assertPresent(columnSelector(Status::Done).' form');
-});
+})->with([
+    'with tasks' => ['Paint the shed'],
+    'empty' => [],
+]);
 
-test('new task opens a focused field at the top of a long column, and scrolls it into view', function () {
+test('the plus opens a focused field at the top of a long column, and scrolls it into view', function () {
     $url = boardUrl();
-    addTasks(Status::Todo, ...array_map(fn (int $number): string => "Task {$number}", range(1, 30)));
+    overfillColumn(Status::Todo);
     $page = visit($url);
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
 
     $page->assertScript('document.activeElement === '.element(NEW_TASK_FIELD));
     $page->assertScript(measure(NEW_TASK_FIELD, 'bottom').' <= '.measure(columnSelector(Status::Todo).' [data-slot="card"]', 'top'));
@@ -179,7 +277,7 @@ test('new task opens a focused field at the top of a long column, and scrolls it
 test('enter and add task both add the task to the top, then leave the field open, empty and focused', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->fill(NEW_TASK_FIELD, 'Paint the shed')->keys(NEW_TASK_FIELD, 'Enter');
 
     $page->assertScript(titlesIn(Status::Todo), 'Paint the shed');
@@ -195,7 +293,7 @@ test('enter and add task both add the task to the top, then leave the field open
 test('add task keeps the field open when nothing has been typed', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->click('Add task');
 
     $page->assertScript('document.activeElement === '.element(NEW_TASK_FIELD));
@@ -204,12 +302,12 @@ test('add task keeps the field open when nothing has been typed', function () {
 test('escape and cancel close the field without adding what was typed', function (Closure $close) {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->fill(NEW_TASK_FIELD, 'Paint the shed');
     $close($page);
 
     $page->assertNotPresent(NEW_TASK_FIELD);
-    $page->assertPresent(newTaskRow(Status::Todo, 'Todo'));
+    $page->assertPresent(addTaskButton(Status::Todo, 'Todo'));
     $page->assertDontSee('Paint the shed');
 })->with([
     'escape in the field' => [fn ($page) => $page->keys(NEW_TASK_FIELD, 'Escape')],
@@ -220,7 +318,7 @@ test('escape and cancel close the field without adding what was typed', function
 test('leaving the field closes it only while it is empty', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->keys(NEW_TASK_FIELD, 'Tab');
 
     $page->assertPresent(NEW_TASK_FIELD);
@@ -237,7 +335,7 @@ test('leaving the field closes it only while it is empty', function () {
 test('clicking the empty field\'s own card keeps it open', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->click('[data-slot="kanban-column"] form', ['position' => ['x' => 4, 'y' => 4]]);
 
     $page->assertScript('document.activeElement === '.element(NEW_TASK_FIELD));
@@ -248,18 +346,18 @@ test('clicking a task closes the empty field above it and opens the task', funct
     addTasks(Status::Todo, 'Paint the shed', 'Mow the lawn');
     $page = visit($url);
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->click(columnSelector(Status::Todo).' [data-slot="kanban-item"]:first-child a');
 
     $page->assertSeeIn('[role="dialog"]', 'LONG-1');
     $page->assertNotPresent(NEW_TASK_FIELD);
 });
 
-test('choosing another column\'s new task row moves the empty field there', function () {
+test('choosing another column\'s plus moves the empty field there', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
-    $page->click(newTaskRow(Status::Done, 'Done'))->wait(0.2);
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Done, 'Done'))->wait(0.2);
 
     $page->assertPresent(columnSelector(Status::Done).' form');
     $page->assertNotPresent(columnSelector(Status::Todo).' form');
@@ -268,7 +366,7 @@ test('choosing another column\'s new task row moves the empty field there', func
 test('a refused title is explained inside the card', function () {
     $page = visit(boardUrl());
 
-    $page->click(newTaskRow(Status::Todo, 'Todo'));
+    $page->click(addTaskButton(Status::Todo, 'Todo'));
     $page->script(element(NEW_TASK_FIELD).'.removeAttribute("maxlength")');
     $page->fill(NEW_TASK_FIELD, str_repeat('a', 256))->keys(NEW_TASK_FIELD, 'Enter');
 

@@ -6,6 +6,7 @@ export default function AppLayout({
     breadcrumbs = [],
     headerLinks = [],
     headerActions = [],
+    fitsWindow = false,
     children,
 }: AppLayoutProps) {
     return (
@@ -14,6 +15,7 @@ export default function AppLayout({
             breadcrumbs={breadcrumbs}
             headerLinks={headerLinks}
             headerActions={headerActions}
+            fitsWindow={fitsWindow}
         >
             {children}
         </AppLayoutTemplate>

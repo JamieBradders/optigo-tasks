@@ -12,6 +12,8 @@ export type AppLayoutProps = {
     breadcrumbs?: BreadcrumbItem[];
     headerLinks?: HeaderLink[];
     headerActions?: HeaderAction[];
+    /** Whether the page is as tall as the window, for a page whose own parts scroll. Phones ignore it, and always scroll the page. */
+    fitsWindow?: boolean;
 };
 
 export type AppVariant = 'header' | 'sidebar';

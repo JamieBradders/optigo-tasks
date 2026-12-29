@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from 'react';
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import type {
+    ComponentProps,
+    CSSProperties,
+    HTMLAttributes,
+    ReactNode,
+} from 'react';
 import {
     createContext,
     useCallback,
@@ -981,7 +986,7 @@ function KanbanItemHandle({
     );
 }
 
-export interface KanbanColumnContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface KanbanColumnContentProps extends ComponentProps<'div'> {
     value: string;
     asChild?: boolean;
 }

@@ -231,7 +231,7 @@ test('text typed in a column\'s field survives crossing to the phone layout and 
     $page = visit(boardUrl())->resize(1000, 800);
     $field = columnSelector(Status::Todo).' form input';
 
-    $page->click(columnSelector(Status::Todo).' button[aria-label="New task in Todo"]');
+    $page->click(columnSelector(Status::Todo).' button[aria-label="Add task to Todo"]');
     $page->fill($field, 'Paint the shed');
     $page->resize(600, 800);
 

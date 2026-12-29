@@ -95,6 +95,7 @@ export default function ShowProject({
 
     setLayoutProps({
         title: project.name,
+        fitsWindow: true,
         headerLinks: [
             {
                 title: 'Categories',
@@ -216,7 +217,7 @@ export default function ShowProject({
                 onDragCancel={() => setPreview(null)}
                 restoreOnCancel
                 getItemValue={(task) => String(task.id)}
-                className="flex flex-1 flex-col"
+                className="flex flex-1 flex-col md:min-h-80"
             >
                 <StatusSwitcher
                     statuses={statuses}
@@ -225,7 +226,7 @@ export default function ShowProject({
                     className="mb-1.5 md:hidden"
                 />
 
-                <KanbanBoard className="flex h-full flex-1 gap-3 px-3 pb-3 md:overflow-x-auto md:px-8 md:pb-8">
+                <KanbanBoard className="flex h-full flex-1 gap-3 px-3 pb-3 md:min-h-0 md:overflow-x-auto md:px-8 md:pb-8">
                     {statuses.map((status) => (
                         <StatusColumn
                             key={status.value}
@@ -404,8 +405,10 @@ function StatusColumn({
     headerAction?: ReactNode;
 }) {
     const statusClasses = STATUS_CLASSES[status.value];
+    const cardsRef = useRef<HTMLDivElement>(null);
 
-    // The column takes the board's full height, so a card can be dropped below the tinted panel, which is only as tall as its contents.
+    // The column takes the board's full height, so a card can be dropped below the tinted panel, which is only as tall as its contents. When
+    // they would not fit, the cards scroll below the header, except on a phone, where the page scrolls.
     // Statuses are fixed, so a column gets no KanbanColumnHandle and cannot be dragged.
     return (
         <KanbanColumn
@@ -419,7 +422,7 @@ function StatusColumn({
         >
             <div
                 className={cn(
-                    'flex flex-col gap-2 rounded-[10px] p-2',
+                    'flex flex-col gap-2 rounded-[10px] p-2 md:min-h-0',
                     statusClasses.column,
                     // On a phone an empty column has nothing in it to put on the tint.
                     tasks.length === 0 &&
@@ -431,7 +434,7 @@ function StatusColumn({
                 {/* On a phone the pill above the board already names the Status, so only an action is left to show. */}
                 <header
                     className={cn(
-                        'flex min-h-7 items-center gap-2 pl-0.5',
+                        'flex min-h-7 shrink-0 items-center gap-2 pl-0.5',
                         !headerAction && 'max-md:sr-only',
                     )}
                 >
@@ -449,22 +452,20 @@ function StatusColumn({
                     <div className="ml-auto flex items-center gap-1">
                         {headerAction}
 
-                        {tasks.length > 0 && (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className={cn(
-                                    'size-7 max-md:hidden',
-                                    statusClasses.text,
-                                    // Keeps its space while the field is open, so "Show all" stays put.
-                                    isAdding && 'invisible',
-                                )}
-                                aria-label={`Add task to ${status.label}`}
-                                onClick={onStartAdding}
-                            >
-                                <Plus />
-                            </Button>
-                        )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={cn(
+                                'size-7 max-md:hidden',
+                                statusClasses.text,
+                                // Keeps its space while the field is open, so "Show all" stays put.
+                                isAdding && 'invisible',
+                            )}
+                            aria-label={`Add task to ${status.label}`}
+                            onClick={onStartAdding}
+                        >
+                            <Plus />
+                        </Button>
                     </div>
                 </header>
 
@@ -472,13 +473,20 @@ function StatusColumn({
                     <QuickAddTask
                         project={project}
                         status={status}
+                        // A new Task goes to the top, which a scrolled column would not be showing.
+                        onAdded={() => cardsRef.current?.scrollTo({ top: 0 })}
                         onClose={onStopAdding}
                     />
                 )}
 
                 <KanbanColumnContent
+                    ref={cardsRef}
                     value={status.value}
-                    className="empty:hidden"
+                    // Its padding, taken back by its margin, stops it clipping the cards' shadows and focus rings.
+                    className={cn(
+                        'empty:hidden md:-mx-2 md:-mt-1 md:-mb-2 md:min-h-0 md:[scrollbar-width:thin] md:overflow-y-auto md:px-2 md:pt-1 md:pb-2',
+                        statusClasses.scrollbar,
+                    )}
                 >
                     {/* The item and its handle share one element, so the card keyboard focus lands on also takes the drag keys. */}
                     {tasks.map((task) => (
@@ -502,21 +510,6 @@ function StatusColumn({
                         </KanbanItem>
                     ))}
                 </KanbanColumnContent>
-
-                {!isAdding && (
-                    <Button
-                        variant="ghost"
-                        className={cn(
-                            'justify-start gap-1.5 has-[>svg]:px-2 max-md:hidden',
-                            statusClasses.text,
-                        )}
-                        aria-label={`New task in ${status.label}`}
-                        onClick={onStartAdding}
-                    >
-                        <Plus />
-                        New task
-                    </Button>
-                )}
             </div>
         </KanbanColumn>
     );
@@ -616,10 +609,12 @@ function TaskCard({ task, href }: { task: BoardTask; href?: string }) {
 function QuickAddTask({
     project,
     status,
+    onAdded,
     onClose,
 }: {
     project: ProjectSummary;
     status: StatusOption;
+    onAdded: () => void;
     onClose: () => void;
 }) {
     const form = useForm({ title: '', status: status.value });
@@ -656,7 +651,10 @@ function QuickAddTask({
 
         form.post(TaskController.store.url(project), {
             preserveScroll: true,
-            onSuccess: () => form.reset('title'),
+            onSuccess: () => {
+                form.reset('title');
+                onAdded();
+            },
         });
     };
 
@@ -699,7 +697,7 @@ function QuickAddTask({
             onKeyDown={closeOnEscape}
             onBlur={closeWhenLeftEmpty}
             onMouseDown={keepFocusInField}
-            className="grid gap-2.5 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card max-md:[&_[data-slot=button]]:h-11"
+            className="grid shrink-0 gap-2.5 rounded-[7px] bg-card px-3 py-2.5 text-card-foreground shadow-card max-md:[&_[data-slot=button]]:h-11"
         >
             <input
                 ref={titleRef}

@@ -64,7 +64,8 @@ export function useSubmitOnModEnter(
  * A block editor over the given Markdown, built from the shared extension set, with `/` slash commands and Markdown typing shortcuts.
  * Given an uploader, images can be pasted, dropped, or added with the `/` menu's Image command. Typing `@` offers the given Members to
  * mention. Its Markdown is read back with `editor.getMarkdown()`. It takes focus, with the caret at the end, unless `autofocus` is false.
- * ⌘/Ctrl+Enter calls `onSubmit` if it is given.
+ * ⌘/Ctrl+Enter calls `onSubmit` if it is given. `onLoad` is given the Markdown as the editor writes it before
+ * anything is changed, which may differ from what it was given, and `onChange` the Markdown after each change.
  */
 export function useRichTextEditor({
     markdown,
@@ -73,6 +74,8 @@ export function useRichTextEditor({
     members,
     autofocus = true,
     onSubmit,
+    onLoad,
+    onChange,
 }: {
     markdown: string;
     placeholder?: string;
@@ -80,6 +83,8 @@ export function useRichTextEditor({
     members?: ProjectMember[];
     autofocus?: boolean;
     onSubmit?: () => void;
+    onLoad?: (markdown: string) => void;
+    onChange?: (markdown: string) => void;
 }): Editor | null {
     const handleKeyDown = useSubmitOnModEnter(onSubmit);
 
@@ -100,6 +105,8 @@ export function useRichTextEditor({
         content: markdown,
         contentType: 'markdown',
         autofocus: autofocus ? 'end' : false,
+        onCreate: ({ editor }) => onLoad?.(editor.getMarkdown()),
+        onUpdate: ({ editor }) => onChange?.(editor.getMarkdown()),
         editorProps: {
             handleKeyDown,
             ...(window.matchMedia(TOUCH_SCREEN).matches && {

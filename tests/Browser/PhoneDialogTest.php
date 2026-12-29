@@ -218,13 +218,21 @@ test('rotating the phone keeps a half-typed new task, and its status', function 
     $page->assertValue('#new-task-title', 'Paint the fence');
 });
 
-/** A script that puts the caret at the end of one of the description's paragraphs, counted from 0. */
+/**
+ * A script that puts the caret at the end of one of the description's paragraphs, counted from 0. The editor opens by taking focus, then
+ * scrolling to a caret at the end of its text a frame later, so this waits for both rather than have its own caret replaced.
+ */
 function placeCaretInParagraph(int $index): string
 {
     return <<<JS
         async () => {
             const editor = document.querySelector('[aria-labelledby="task-description-heading"] .ProseMirror');
-            editor.focus();
+
+            while (document.activeElement !== editor) {
+                await new Promise((resolve) => setTimeout(resolve));
+            }
+
+            await new Promise((resolve) => requestAnimationFrame(resolve));
             getSelection().selectAllChildren(editor.querySelectorAll('p')[{$index}]);
             getSelection().collapseToEnd();
             await new Promise((resolve) => setTimeout(resolve, 100));
